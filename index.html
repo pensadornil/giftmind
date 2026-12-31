@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>GiftMind - Gestor de Regalos</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="GiftMind">
+  <meta name="theme-color" content="#007aff">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --primary: #007aff;
+      --text: #1c1c1e;
+      --muted: #6e6e73;
+      --border: #e5e5ea;
+      --green: #34c759;
+      --orange: #ff9500;
+      --purple: #6b21a8;
+      --red: #ff3b30;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg); color: var(--text);
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+    header {
+      background: rgba(255,255,255,0.94); backdrop-filter: blur(10px);
+      padding: calc(12px + env(safe-area-inset-top)) 14px 10px;
+      position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    header h1 { margin: 0; font-size: 19px; font-weight: 700; white-space: nowrap; }
+    .header-actions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+    main { padding: 12px 14px; max-width: 640px; margin: 0 auto; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 14px;
+      margin-bottom: 11px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .wrap { flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .stars { color: #f59e0b; letter-spacing: 0.5px; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 99px;
+      font-size: 11px; font-weight: 600; background: #e8f1ff; color: var(--primary);
+      margin: 2px 4px 2px 0;
+    }
+    .badge.green { background: #e7f8ec; color: #1f8a3b; }
+    .badge.orange { background: #fff3e0; color: #c76a00; }
+    .badge.purple { background: #f2e8ff; color: var(--purple); }
+    .badge.gray { background: #ececef; color: #3a3a3c; }
+    .progress-bar {
+      width: 100%; height: 8px; background: #e5e5ea; border-radius: 99px; overflow: hidden; margin: 8px 0;
+    }
+    .progress-fill { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.3s; }
+    .btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 10px;
+      padding: 9px 13px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn.secondary { background: #e5e5ea; color: var(--text); }
+    .btn.success { background: #e7f8ec; color: #187933; }
+    .btn.warn { background: #fff3e0; color: #a85600; }
+    .btn.small { padding: 6px 10px; font-size: 12px; }
+    .btn.danger { background: #ffe5e5; color: var(--red); }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      font-size: 15px; margin: 4px 0 10px; background: #fff; color: var(--text); font-family: inherit;
+    }
+    label { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .store-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .store-links a {
+      text-decoration: none; font-size: 12px; font-weight: 600;
+      padding: 5px 9px; border-radius: 8px; background: #f2f2f7; color: var(--text);
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom));
+      transform: translateX(-50%); background: rgba(28,28,30,0.94); color: #fff;
+      padding: 9px 14px; border-radius: 99px; font-size: 13px; font-weight: 600;
+      z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s; max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+    nav.tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+      padding: 6px 0 calc(8px + env(safe-area-inset-bottom)); z-index: 20;
+    }
+    nav.tab-bar button {
+      background: none; border: none; color: var(--muted); font-size: 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; padding: 2px 4px;
+    }
+    nav.tab-bar button.active { color: var(--primary); font-weight: 700; }
+    nav.tab-bar button span.icon { font-size: 18px; }
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      z-index: 60; align-items: flex-end; justify-content: center;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: #fff; width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto;
+      border-radius: 18px 18px 0 0; padding: 18px 16px calc(26px + env(safe-area-inset-bottom));
+    }
+    .sub-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1 id="headerTitle">Inicio</h1>
+  <div class="header-actions">
+    <button class="btn small secondary" onclick="editGlobalBudget()">Presupuesto</button>
+    <button class="btn small secondary" onclick="exportBackup()">Exportar</button>
+    <button class="btn small secondary" onclick="document.getElementById('backupInput').click()">Importar</button>
+    <input id="backupInput" type="file" accept="application/json,.json" style="display:none;" onchange="importBackup(event)">
+  </div>
+</header>
+
+<main>
+  <!-- TAB: INICIO -->
+  <section id="tab-home" class="tab-view active">
+    <div class="card">
+      <div class="row">
+        <strong>Presupuesto general</strong>
+        <span id="globalBudgetText" style="font-weight:700;">0 € / 0 €</span>
+      </div>
+      <div class="progress-bar"><div id="globalProgress" class="progress-fill" style="width:0%"></div></div>
+      <div class="muted" id="globalRemaining">Disponible: 0 €</div>
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:1; text-align:center;">
+        <div id="statProfiles" style="font-size:22px; font-weight:700;">0</div>
+        <div class="muted">Perfiles</div>
+      </div>
+      <div class="card" style="flex:1; text-align:center;">
+        <div id="statIdeas" style="font-size:22px; font-weight:700;">0</div>
+        <div class="muted">Ideas</div>
+      </div>
+      <div class="card" style="flex:1; text-align:center;">
+        <div id="statDone" style="font-size:22px; font-weight:700;">0</div>
+        <div class="muted">Realizados</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Últimos regalos guardados</strong>
+      <div id="recentGifts" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB: PERSONAS -->
+  <section id="tab-people" class="tab-view">
+    <div class="row" style="margin-bottom:10px;">
+      <span class="muted">Perfiles 100% anónimos (solo alias)</span>
+      <button class="btn small" onclick="openProfileModal()">+ Perfil</button>
+    </div>
+    <div id="profilesList"></div>
+  </section>
+
+  <!-- TAB: IDEAS -->
+  <section id="tab-ideas" class="tab-view">
+    <div class="card">
+      <label for="ideaProfileSelect">Elegir persona para recomendar</label>
+      <select id="ideaProfileSelect" onchange="onIdeaProfileChange()"></select>
+      <div class="row wrap" style="margin-top:4px;">
+        <button class="btn small" onclick="refreshMoreIdeas()">↻ Más ideas</button>
+        <button class="btn small secondary" onclick="copyProfileGiftList()">📋 Copiar su lista</button>
+        <button id="restoreDismissedBtn" class="btn small secondary" style="display:none;" onclick="restoreDismissedIdeas()"></button>
+      </div>
+      <div id="ideaContextSummary" class="muted" style="margin-top:8px;"></div>
+
+      <div class="sub-section">
+        <label for="bulkGiftsInput">Pegar regalos separados por comas (para esta persona)</label>
+        <textarea id="bulkGiftsInput" rows="2" placeholder="Ej: Kindle, Café en grano, Calcetines térmicos"></textarea>
+        <div class="row wrap">
+          <select id="bulkGiftsStatus" style="margin:0; width:auto;">
+            <option value="idea">Guardar como idea</option>
+            <option value="comprando">Comprando</option>
+            <option value="comprado">Comprado</option>
+            <option value="entregado">Entregado</option>
+            <option value="pasado">Ya se lo hice (pasado)</option>
+          </select>
+          <button class="btn small" onclick="importCommaGifts()">Añadir a persona</button>
+        </div>
+      </div>
+
+      <div class="sub-section">
+        <label for="bulkCatalogInput">Cargar ideas generales (separadas por comas, para todos)</label>
+        <textarea id="bulkCatalogInput" rows="2" placeholder="Ej: Vale masaje, Cámara instantánea, Manta eléctrica"></textarea>
+        <div class="row wrap">
+          <input id="bulkCatalogTags" type="text" placeholder="Tags opcionales: hogar, ocio" style="margin:0; flex:1; min-width:150px;">
+          <button class="btn small secondary" onclick="importGeneralIdeas()">Cargar al catálogo</button>
+        </div>
+      </div>
+    </div>
+    <div id="recommendationsList"></div>
+  </section>
+
+  <!-- TAB: REGALOS -->
+  <section id="tab-gifts" class="tab-view">
+    <div class="row" style="margin-bottom:10px;">
+      <select id="giftFilterStatus" onchange="renderGifts()" style="margin:0; width:auto;">
+        <option value="active">Ideas y comprando</option>
+        <option value="idea">Solo ideas</option>
+        <option value="comprando">Comprando</option>
+        <option value="all">Todos los estados</option>
+      </select>
+      <button class="btn small" onclick="openGiftModal()">+ Regalo</button>
+    </div>
+    <div id="giftsList"></div>
+  </section>
+
+  <!-- TAB: REALIZADOS -->
+  <section id="tab-done" class="tab-view">
+    <div class="card">
+      <div class="row wrap">
+        <div>
+          <strong>Regalos realizados e históricos</strong>
+          <div id="doneSummary" class="muted">0 regalos · 0 €</div>
+        </div>
+        <select id="doneFilterStatus" onchange="renderDoneGifts()" style="margin:0; width:auto;">
+          <option value="all">Todos realizados</option>
+          <option value="comprado">Comprados</option>
+          <option value="entregado">Entregados</option>
+          <option value="pasado">Hechos en el pasado</option>
+        </select>
+      </div>
+    </div>
+    <div id="doneGiftsList"></div>
+  </section>
+
+  <!-- TAB: WEBS -->
+  <section id="tab-stores" class="tab-view">
+    <div class="card">
+      <div class="row wrap" style="margin-bottom:8px;">
+        <div>
+          <strong>Webs de compras y ofertas</strong>
+          <div class="muted">Usa <code>{q}</code> en la URL para búsquedas automáticas</div>
+        </div>
+        <button class="btn small" onclick="openStoreModal()">+ Web</button>
+      </div>
+      <div id="storesList"></div>
+
+      <div class="sub-section">
+        <div class="row wrap" style="margin-bottom:6px;">
+          <strong>Páginas sugeridas por el sistema</strong>
+          <button class="btn small secondary" onclick="rotateSuggestedStores()">↻ Rotar</button>
+        </div>
+        <div id="suggestedStoresList"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Explorar ofertas y nuevas ideas por tienda</strong>
+      <div class="muted" style="margin:4px 0 8px;">Genera búsquedas de ofertas y rebajas cruzando tus tiendas activas con el perfil elegido.</div>
+      <div class="row wrap">
+        <select id="dealProfileSelect" onchange="renderDeals()" style="margin:0; flex:1; min-width:160px;"></select>
+        <button class="btn small secondary" onclick="renderDeals()">↻ Refrescar</button>
+      </div>
+      <div id="dealsList" style="margin-top:10px;"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<nav class="tab-bar">
+  <button class="active" onclick="switchTab('home', 'Inicio', this)"><span class="icon">🏠</span>Inicio</button>
+  <button onclick="switchTab('people', 'Personas', this)"><span class="icon">👥</span>Personas</button>
+  <button onclick="switchTab('ideas', 'Ideas', this)"><span class="icon">💡</span>Ideas</button>
+  <button onclick="switchTab('gifts', 'Regalos', this)"><span class="icon">🎁</span>Regalos</button>
+  <button onclick="switchTab('done', 'Realizados', this)"><span class="icon">✅</span>Hechos</button>
+  <button onclick="switchTab('stores', 'Webs', this)"><span class="icon">🛒</span>Webs</button>
+</nav>
+
+<!-- MODAL PERFIL -->
+<div id="profileModal" class="modal">
+  <div class="modal-content">
+    <div class="row" style="margin-bottom:10px;">
+      <h3 style="margin:0;">Perfil anónimo</h3>
+      <button class="btn small secondary" onclick="closeModal('profileModal')">Cerrar</button>
+    </div>
+    <input type="hidden" id="pId">
+    <label>Alias (sin nombre ni apellidos)</label>
+    <input id="pAlias" placeholder="Ej: Madre, Amigo escalada...">
+    <div class="row">
+      <div style="flex:1">
+        <label>Rango de edad</label>
+        <select id="pAge">
+          <option value="0-12">0-12</option>
+          <option value="13-17">13-17</option>
+          <option value="18-29">18-29</option>
+          <option value="30-45" selected>30-45</option>
+          <option value="46-65">46-65</option>
+          <option value="65+">65+</option>
+        </select>
+      </div>
+      <div style="flex:1">
+        <label>Sexo</label>
+        <select id="pSex">
+          <option value="Mujer">Mujer</option>
+          <option value="Hombre">Hombre</option>
+          <option value="Otro/N/A">Otro / N/A</option>
+        </select>
+      </div>
+    </div>
+    <label>Localidad</label>
+    <input id="pCity" placeholder="Ej: Burgos, Madrid...">
+    <label>Profesión / Educación</label>
+    <input id="pJob" placeholder="Ej: Docente, Ingeniero...">
+    <label>Gustos y aficiones (separados por comas)</label>
+    <input id="pTags" placeholder="Ej: lectura, cafe, tecnologia, deporte, cocina">
+    <label>Presupuesto por persona (€)</label>
+    <input id="pBudget" type="number" value="50">
+    <button class="btn" style="width:100%;" onclick="saveProfile()">Guardar perfil</button>
+  </div>
+</div>
+
+<!-- MODAL REGALO -->
+<div id="giftModal" class="modal">
+  <div class="modal-content">
+    <div class="row" style="margin-bottom:10px;">
+      <h3 style="margin:0;">Añadir / Editar regalo</h3>
+      <button class="btn small secondary" onclick="closeModal('giftModal')">Cerrar</button>
+    </div>
+    <input type="hidden" id="gId">
+    <label>Persona</label>
+    <select id="gProfile"></select>
+    <label>Regalo</label>
+    <input id="gTitle" placeholder="Ej: Taza térmica, Libro de cocina...">
+    <div class="row">
+      <div style="flex:1">
+        <label>Precio (€)</label>
+        <input id="gPrice" type="number" value="30">
+      </div>
+      <div style="flex:1">
+        <label>Estado</label>
+        <select id="gStatus">
+          <option value="idea">Idea futura</option>
+          <option value="comprando">Comprando</option>
+          <option value="comprado">Comprado</option>
+          <option value="entregado">Entregado</option>
+          <option value="pasado">Ya se lo hice (pasado)</option>
+        </select>
+      </div>
+    </div>
+    <label>Ocasión / Notas</label>
+    <input id="gNotes" placeholder="Ej: Cumpleaños, Navidad, talla M...">
+    <label>Valoración (1-5)</label>
+    <select id="gRating">
+      <option value="0">Sin valorar</option>
+      <option value="1">★☆☆☆☆ (1)</option>
+      <option value="2">★★☆☆☆ (2)</option>
+      <option value="3">★★★☆☆ (3)</option>
+      <option value="4">★★★★☆ (4)</option>
+      <option value="5">★★★★★ (5)</option>
+    </select>
+    <label>Opinión / Nota de valoración</label>
+    <input id="gReview" placeholder="Ej: Le encantó, talla pequeña, muy útil...">
+    <button class="btn" style="width:100%;" onclick="saveGift()">Guardar regalo</button>
+  </div>
+</div>
+
+<!-- MODAL REGALOS E IDEAS DE UNA PERSONA -->
+<div id="personGiftsModal" class="modal">
+  <div class="modal-content">
+    <div class="row" style="margin-bottom:10px;">
+      <h3 id="personModalTitle" style="margin:0;">Regalos de la persona</h3>
+      <button class="btn small secondary" onclick="closeModal('personGiftsModal')">Cerrar</button>
+    </div>
+    <div id="personSavedGifts"></div>
+    <div class="sub-section">
+      <strong>Ideas propuestas para esta persona</strong>
+      <div id="personProposedIdeas" style="margin-top:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TIENDA / WEB -->
+<div id="storeModal" class="modal">
+  <div class="modal-content">
+    <div class="row" style="margin-bottom:10px;">
+      <h3 style="margin:0;">Web de compras</h3>
+      <button class="btn small secondary" onclick="closeModal('storeModal')">Cerrar</button>
+    </div>
+    <input type="hidden" id="sId">
+    <label>Nombre de la tienda</label>
+    <input id="sName" placeholder="Ej: Decathlon, Fnac, PcComponentes...">
+    <label>URL de búsqueda (usa {q} donde va el término)</label>
+    <input id="sUrl" placeholder="Ej: https://www.decathlon.es/es/search?Ntt={q}">
+    <label>URL de ofertas / rebajas (opcional)</label>
+    <input id="sDealsUrl" placeholder="Ej: https://www.amazon.es/deals">
+    <button class="btn" style="width:100%;" onclick="saveStore()">Guardar web</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'giftmind_data_v1';
+const DONE_STATUSES = new Set(['comprado', 'entregado', 'pasado']);
+
+const CATALOG = [
+  { title: 'Kindle Paperwhite', price: 149, tags: ['lectura', 'tecnologia', 'viajes'] },
+  { title: 'Cafetera italiana Bialetti', price: 39, tags: ['cafe', 'cocina', 'hogar'] },
+  { title: 'Molinillo de café manual', price: 35, tags: ['cafe', 'cocina'] },
+  { title: 'Auriculares inalámbricos', price: 79, tags: ['tecnologia', 'musica', 'deporte'] },
+  { title: 'Esterilla de yoga premium', price: 32, tags: ['deporte', 'bienestar', 'salud'] },
+  { title: 'Reloj deportivo GPS', price: 129, tags: ['deporte', 'tecnologia', 'montaña'] },
+  { title: 'Set de cuchillos japoneses', price: 65, tags: ['cocina', 'gastronomia'] },
+  { title: 'Libro bestseller novela', price: 22, tags: ['lectura', 'cultura', 'ocio'] },
+  { title: 'Mochila antirrobo para portátil', price: 45, tags: ['viajes', 'tecnologia', 'trabajo'] },
+  { title: 'Botella térmica inoxidable', price: 24, tags: ['deporte', 'viajes', 'montaña'] },
+  { title: 'Altavoz Bluetooth portátil', price: 59, tags: ['musica', 'tecnologia', 'ocio'] },
+  { title: 'Juego de mesa cooperativo', price: 38, tags: ['ocio', 'juegos', 'familia'] },
+  { title: 'Lámpara de lectura recargable', price: 21, tags: ['lectura', 'hogar', 'viajes'] },
+  { title: 'Cata de cafés de especialidad', price: 34, tags: ['cafe', 'gastronomia', 'ocio'] },
+  { title: 'Báscula de precisión para café', price: 29, tags: ['cafe', 'cocina', 'tecnologia'] },
+  { title: 'Bastones de trekking plegables', price: 48, tags: ['montaña', 'deporte', 'viajes'] },
+  { title: 'Termómetro de cocina digital', price: 25, tags: ['cocina', 'gastronomia'] },
+  { title: 'Suscripción audiolibros / podcast', price: 15, tags: ['lectura', 'musica', 'viajes'] },
+  { title: 'Organizador de cables de viaje', price: 23, tags: ['tecnologia', 'viajes', 'trabajo'] },
+  { title: 'Kit de fermentación casera', price: 42, tags: ['cocina', 'gastronomia', 'hogar'] },
+  { title: 'Frontal LED recargable trail', price: 36, tags: ['montaña', 'deporte'] },
+  { title: 'Vinilo edición especial', price: 28, tags: ['musica', 'cultura', 'coleccion'] }
+];
+
+const DEFAULT_STORES = [
+  { id: 's_amz', name: 'Amazon', url: 'https://www.amazon.es/s?k={q}', dealsUrl: 'https://www.amazon.es/deals', enabled: true },
+  { id: 's_eci', name: 'El Corte Inglés', url: 'https://www.elcorteingles.es/search/?s={q}', dealsUrl: 'https://www.elcorteingles.es/ofertas/', enabled: true },
+  { id: 's_mm', name: 'MediaMarkt', url: 'https://www.mediamarkt.es/es/search.html?query={q}', dealsUrl: 'https://www.mediamarkt.es/es/campaign/ofertas.html', enabled: true }
+];
+
+const SUGGESTED_STORES = [
+  { name: 'Decathlon', url: 'https://www.decathlon.es/es/search?Ntt={q}', dealsUrl: 'https://www.decathlon.es/es/deals' },
+  { name: 'Fnac', url: 'https://www.fnac.es/SearchResult/ResultList.aspx?Search={q}', dealsUrl: 'https://www.fnac.es/ofertas' },
+  { name: 'PcComponentes', url: 'https://www.pccomponentes.com/buscar/?query={q}', dealsUrl: 'https://www.pccomponentes.com/ofertas-especiales' },
+  { name: 'Casa del Libro', url: 'https://www.casadellibro.com/?s={q}', dealsUrl: '' },
+  { name: 'IKEA', url: 'https://www.ikea.com/es/es/search/?q={q}', dealsUrl: 'https://www.ikea.com/es/es/offers/' },
+  { name: 'Zara Home', url: 'https://www.zarahome.com/es/search?query={q}', dealsUrl: '' }
+];
+
+let state = loadState();
+let ideaSeed = 0;
+let storeSuggestionOffset = 0;
+let activePersonModalId = null;
+
+function getFullCatalog() {
+  return [...CATALOG, ...(state.customIdeas || [])];
+}
+
+function loadState() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  const parsed = raw ? JSON.parse(raw) : null;
+  const base = parsed || {
+    globalBudget: 400,
+    profiles: [
+      { id: 'p1', alias: 'Madre', age: '46-65', sex: 'Mujer', city: 'Burgos', job: 'Docente', tags: ['lectura', 'cafe', 'cocina'], budget: 80 },
+      { id: 'p2', alias: 'Amigo deporte', age: '30-45', sex: 'Hombre', city: 'Madrid', job: 'Ingeniero', tags: ['deporte', 'tecnologia', 'montaña'], budget: 60 }
+    ],
+    gifts: [
+      { id: 'g1', profileId: 'p1', title: 'Libro novela histórica', price: 22, status: 'entregado', notes: 'Cumpleaños', rating: 5, review: 'Le encantó' },
+      { id: 'g2', profileId: 'p2', title: 'Botella térmica inoxidable', price: 24, status: 'idea', notes: 'Para senderismo', rating: 0, review: '' }
+    ],
+    dismissedIdeas: {},
+    customIdeas: [],
+    stores: DEFAULT_STORES
+  };
+  if (!base.dismissedIdeas) base.dismissedIdeas = {};
+  if (!Array.isArray(base.customIdeas)) base.customIdeas = [];
+  if (!Array.isArray(base.stores) || !base.stores.length) base.stores = DEFAULT_STORES;
+  return base;
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderAll();
+}
+
+function escJs(str) {
+  return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function statusLabel(status) {
+  const map = {
+    idea: 'Idea futura',
+    comprando: 'Comprando',
+    comprado: 'Comprado',
+    entregado: 'Entregado',
+    pasado: 'Hecho en el pasado'
+  };
+  return map[status] || status;
+}
+
+function renderRating(rating, review) {
+  const r = Number(rating) || 0;
+  const txt = (review || '').trim();
+  if (!r && !txt) return '';
+  const stars = r ? `<span class="stars">${'★'.repeat(r)}${'☆'.repeat(5 - r)}</span>` : '';
+  return `<div class="muted" style="margin-top:4px;">${stars}${stars && txt ? ' · ' : ''}${txt}</div>`;
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+function switchTab(id, title, btn) {
+  document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  document.getElementById('headerTitle').textContent = title;
+  document.querySelectorAll('nav.tab-bar button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function storeLinks(query) {
+  const q = encodeURIComponent(query);
+  const activeStores = state.stores.filter(s => s.enabled);
+  if (!activeStores.length) return '';
+  return `<div class="store-links">${
+    activeStores.map(s => {
+      const href = s.url.includes('{q}') ? s.url.replace('{q}', q) : `${s.url}${q}`;
+      return `<a href="${href}" target="_blank" rel="noopener">${s.name}</a>`;
+    }).join('')
+  }</div>`;
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `giftmind-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Copia de seguridad exportada');
+}
+
+function importBackup(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!Array.isArray(parsed.profiles) || !Array.isArray(parsed.gifts)) {
+        return alert('El archivo JSON no tiene una estructura válida de GiftMind.');
+      }
+      state = {
+        globalBudget: Number(parsed.globalBudget) || 0,
+        profiles: parsed.profiles,
+        gifts: parsed.gifts,
+        dismissedIdeas: parsed.dismissedIdeas || {},
+        customIdeas: Array.isArray(parsed.customIdeas) ? parsed.customIdeas : [],
+        stores: Array.isArray(parsed.stores) && parsed.stores.length ? parsed.stores : DEFAULT_STORES
+      };
+      saveState();
+      showToast('Copia restaurada correctamente');
+    } catch {
+      alert('No se pudo leer el archivo JSON.');
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+function editGlobalBudget() {
+  const val = prompt('Presupuesto global (€):', state.globalBudget);
+  if (val !== null && !isNaN(parseFloat(val))) {
+    state.globalBudget = Math.max(0, parseFloat(val));
+    saveState();
+  }
+}
+
+function openProfileModal(id = '') {
+  document.getElementById('pId').value = id;
+  if (id) {
+    const p = state.profiles.find(x => x.id === id);
+    document.getElementById('pAlias').value = p.alias;
+    document.getElementById('pAge').value = p.age;
+    document.getElementById('pSex').value = p.sex;
+    document.getElementById('pCity').value = p.city;
+    document.getElementById('pJob').value = p.job;
+    document.getElementById('pTags').value = p.tags.join(', ');
+    document.getElementById('pBudget').value = p.budget;
+  } else {
+    document.getElementById('pAlias').value = '';
+    document.getElementById('pCity').value = '';
+    document.getElementById('pJob').value = '';
+    document.getElementById('pTags').value = '';
+    document.getElementById('pBudget').value = 50;
+  }
+  document.getElementById('profileModal').classList.add('open');
+}
+
+function saveProfile() {
+  const id = document.getElementById('pId').value || 'p_' + Date.now();
+  const alias = document.getElementById('pAlias').value.trim();
+  if (!alias) return alert('Escribe un alias');
+  const tags = document.getElementById('pTags').value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+  const data = {
+    id, alias,
+    age: document.getElementById('pAge').value,
+    sex: document.getElementById('pSex').value,
+    city: document.getElementById('pCity').value.trim(),
+    job: document.getElementById('pJob').value.trim(),
+    tags,
+    budget: parseFloat(document.getElementById('pBudget').value) || 0
+  };
+  const idx = state.profiles.findIndex(x => x.id === id);
+  if (idx >= 0) state.profiles[idx] = data; else state.profiles.push(data);
+  closeModal('profileModal');
+  saveState();
+}
+
+function deleteProfile(id) {
+  if (!confirm('¿Eliminar este perfil y sus regalos?')) return;
+  state.profiles = state.profiles.filter(x => x.id !== id);
+  state.gifts = state.gifts.filter(x => x.profileId !== id);
+  delete state.dismissedIdeas[id];
+  saveState();
+}
+
+function openGiftModal(id = '', presetTitle = '', presetPrice = 30, presetProfile = '', presetStatus = 'idea') {
+  const sel = document.getElementById('gProfile');
+  sel.innerHTML = state.profiles.map(p => `<option value="${p.id}">${p.alias}</option>`).join('');
+  if (presetProfile) sel.value = presetProfile;
+  document.getElementById('gId').value = id;
+  if (id) {
+    const g = state.gifts.find(x => x.id === id);
+    sel.value = g.profileId;
+    document.getElementById('gTitle').value = g.title;
+    document.getElementById('gPrice').value = g.price;
+    document.getElementById('gStatus').value = g.status;
+    document.getElementById('gNotes').value = g.notes || '';
+    document.getElementById('gRating').value = g.rating || 0;
+    document.getElementById('gReview').value = g.review || '';
+  } else {
+    document.getElementById('gTitle').value = presetTitle;
+    document.getElementById('gPrice').value = presetPrice;
+    document.getElementById('gStatus').value = presetStatus;
+    document.getElementById('gNotes').value = '';
+    document.getElementById('gRating').value = 0;
+    document.getElementById('gReview').value = '';
+  }
+  document.getElementById('giftModal').classList.add('open');
+}
+
+function saveGift() {
+  if (!state.profiles.length) return alert('Crea primero un perfil');
+  const id = document.getElementById('gId').value || 'g_' + Date.now();
+  const title = document.getElementById('gTitle').value.trim();
+  if (!title) return alert('Escribe el nombre del regalo');
+  const data = {
+    id,
+    profileId: document.getElementById('gProfile').value,
+    title,
+    price: parseFloat(document.getElementById('gPrice').value) || 0,
+    status: document.getElementById('gStatus').value,
+    notes: document.getElementById('gNotes').value.trim(),
+    rating: Number(document.getElementById('gRating').value) || 0,
+    review: document.getElementById('gReview').value.trim()
+  };
+  const idx = state.gifts.findIndex(x => x.id === id);
+  if (idx >= 0) state.gifts[idx] = data; else state.gifts.push(data);
+  closeModal('giftModal');
+  saveState();
+  showToast('Regalo guardado');
+}
+
+function setGiftStatus(id, status) {
+  const g = state.gifts.find(x => x.id === id);
+  if (!g) return;
+  g.status = status;
+  saveState();
+  showToast(`Marcado como ${statusLabel(status).toLowerCase()}`);
+}
+
+function deleteGift(id) {
+  state.gifts = state.gifts.filter(x => x.id !== id);
+  saveState();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (id === 'personGiftsModal') activePersonModalId = null;
+}
+
+function quickAddIdeaToProfile(profileId, title, price, status = 'idea') {
+  const p = state.profiles.find(x => x.id === profileId);
+  if (!p) return;
+  const exists = state.gifts.some(g => g.profileId === profileId && g.title.toLowerCase() === title.toLowerCase());
+  if (exists) {
+    showToast(`Ya está en la lista de ${p.alias}`);
+    return;
+  }
+  state.gifts.push({
+    id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    profileId,
+    title,
+    price: Number(price) || 0,
+    status,
+    notes: status === 'pasado' ? 'Regalo histórico' : 'Añadido desde Ideas',
+    rating: 0,
+    review: ''
+  });
+  saveState();
+  showToast(status === 'pasado' ? `Registrado como hecho en el pasado para ${p.alias}` : `Agregado a ${p.alias}`);
+}
+
+function smartDiscardIdea(profileId, title, allProfilesHaveIt) {
+  const key = title.toLowerCase();
+  if (allProfilesHaveIt) {
+    if (!state.dismissedIdeas[profileId]) state.dismissedIdeas[profileId] = [];
+    if (!state.dismissedIdeas[profileId].includes(key)) state.dismissedIdeas[profileId].push(key);
+    saveState();
+    showToast('Todos ya lo tienen: descartado como básico/oculto');
+    return;
+  }
+  const existingGift = state.gifts.find(g => g.profileId === profileId && g.title.toLowerCase() === key);
+  if (existingGift) state.gifts = state.gifts.filter(g => g.id !== existingGift.id);
+  if (!state.dismissedIdeas[profileId]) state.dismissedIdeas[profileId] = [];
+  if (!state.dismissedIdeas[profileId].includes(key)) state.dismissedIdeas[profileId].push(key);
+  saveState();
+  showToast('Idea descartada para el perfil seleccionado');
+}
+
+function openPersonGiftsModal(profileId) {
+  activePersonModalId = profileId;
+  renderPersonGiftsModal();
+  document.getElementById('personGiftsModal').classList.add('open');
+}
+
+function renderPersonGiftsModal() {
+  if (!activePersonModalId) return;
+  const p = state.profiles.find(x => x.id === activePersonModalId);
+  if (!p) return;
+  document.getElementById('personModalTitle').textContent = `Regalos e ideas — ${p.alias}`;
+
+  const saved = state.gifts.filter(g => g.profileId === p.id);
+  const savedEl = document.getElementById('personSavedGifts');
+  savedEl.innerHTML = saved.length
+    ? saved.map(g => `
+      <div class="card" style="padding:10px; margin-bottom:8px;">
+        <div class="row">
+          <strong>${g.title}</strong>
+          <span class="badge ${DONE_STATUSES.has(g.status) ? 'green' : 'orange'}">${statusLabel(g.status)}</span>
+        </div>
+        <div class="muted">${g.price} € ${g.notes ? '· ' + g.notes : ''}</div>
+        ${renderRating(g.rating, g.review)}
+        <div class="row wrap" style="margin-top:8px;">
+          ${g.status !== 'comprando' ? `<button class="btn small warn" onclick="setGiftStatus('${g.id}', 'comprando')">Comprando</button>` : ''}
+          ${g.status !== 'comprado' ? `<button class="btn small success" onclick="setGiftStatus('${g.id}', 'comprado')">Comprado</button>` : ''}
+          ${g.status !== 'pasado' ? `<button class="btn small secondary" onclick="setGiftStatus('${g.id}', 'pasado')">Ya se lo hice</button>` : ''}
+          <button class="btn small secondary" onclick="openGiftModal('${g.id}')">Valorar</button>
+          <button class="btn small danger" onclick="deleteGift('${g.id}')">Borrar</button>
+        </div>
+      </div>`).join('')
+    : '<div class="muted">Aún no tiene regalos ni ideas guardadas.</div>';
+
+  const dismissed = new Set(state.dismissedIdeas[p.id] || []);
+  const { baseTags, inferredTags, existingTitles } = getAffinityTokens(p.id);
+  const proposed = getFullCatalog()
+    .filter(item => !dismissed.has(item.title.toLowerCase()) && !existingTitles.has(item.title.toLowerCase()))
+    .map(item => ({
+      ...item,
+      score: item.tags.filter(t => baseTags.has(t)).length * 3 + item.tags.filter(t => inferredTags.has(t)).length
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
+
+  const propEl = document.getElementById('personProposedIdeas');
+  propEl.innerHTML = proposed.length
+    ? proposed.map(item => `
+      <div class="card" style="padding:10px; margin-bottom:8px;">
+        <div class="row"><strong>${item.title}</strong><strong>~${item.price} €</strong></div>
+        <div class="row wrap" style="margin-top:8px;">
+          <button class="btn small" onclick="quickAddIdeaToProfile('${p.id}', '${escJs(item.title)}', ${item.price}, 'idea')">+ Agregar</button>
+          <button class="btn small secondary" onclick="quickAddIdeaToProfile('${p.id}', '${escJs(item.title)}', ${item.price}, 'pasado')">Ya se lo hice</button>
+          <button class="btn small danger" onclick="dismissIdea('${p.id}', '${escJs(item.title)}')">Eliminar</button>
+        </div>
+      </div>`).join('')
+    : '<div class="muted">No hay más ideas propuestas pendientes.</div>';
+}
+
+function importCommaGifts() {
+  const profileId = document.getElementById('ideaProfileSelect').value;
+  if (!profileId) return alert('Crea o elige primero un perfil');
+  const raw = document.getElementById('bulkGiftsInput').value;
+  const status = document.getElementById('bulkGiftsStatus').value;
+  const titles = raw.split(',').map(t => t.trim()).filter(Boolean);
+  if (!titles.length) return showToast('Pega al menos un regalo separado por comas');
+
+  const existing = new Set(
+    state.gifts.filter(g => g.profileId === profileId).map(g => g.title.toLowerCase())
+  );
+  const fullCatalog = getFullCatalog();
+  let added = 0;
+  titles.forEach((title, i) => {
+    if (existing.has(title.toLowerCase())) return;
+    const match = fullCatalog.find(c => c.title.toLowerCase() === title.toLowerCase());
+    state.gifts.push({
+      id: 'g_' + Date.now() + '_' + i,
+      profileId,
+      title,
+      price: match ? match.price : 0,
+      status,
+      notes: 'Importado en lote',
+      rating: 0,
+      review: ''
+    });
+    existing.add(title.toLowerCase());
+    added++;
+  });
+  document.getElementById('bulkGiftsInput').value = '';
+  saveState();
+  showToast(added ? `Añadidos ${added} regalo(s)` : 'Ya estaban en su lista');
+}
+
+function importGeneralIdeas() {
+  const raw = document.getElementById('bulkCatalogInput').value;
+  const tags = document.getElementById('bulkCatalogTags').value
+    .split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+  const titles = raw.split(',').map(t => t.trim()).filter(Boolean);
+  if (!titles.length) return showToast('Pega al menos una idea general');
+
+  const seen = new Set(getFullCatalog().map(c => c.title.toLowerCase()));
+  let added = 0;
+  titles.forEach(title => {
+    if (seen.has(title.toLowerCase())) return;
+    state.customIdeas.push({
+      title,
+      price: 0,
+      tags: tags.length ? tags : ['general'],
+      isCustom: true
+    });
+    seen.add(title.toLowerCase());
+    added++;
+  });
+  document.getElementById('bulkCatalogInput').value = '';
+  document.getElementById('bulkCatalogTags').value = '';
+  saveState();
+  showToast(added ? `Añadidas ${added} idea(s) generales` : 'Ya existían en el catálogo');
+}
+
+function getAffinityTokens(profileId) {
+  const p = state.profiles.find(x => x.id === profileId);
+  const profileGifts = state.gifts.filter(g => g.profileId === profileId);
+  const baseTags = new Set(p ? p.tags.map(t => t.toLowerCase()) : []);
+  const giftWords = new Set();
+
+  profileGifts.forEach(g => {
+    `${g.title} ${g.notes || ''}`.toLowerCase().split(/[^a-záéíóúñ0-9]+/).forEach(w => {
+      if (w.length >= 4) giftWords.add(w);
+    });
+  });
+
+  const inferredTags = new Set(baseTags);
+  getFullCatalog().forEach(item => {
+    const titleWords = item.title.toLowerCase().split(/[^a-záéíóúñ0-9]+/);
+    if (titleWords.some(w => giftWords.has(w))) item.tags.forEach(t => inferredTags.add(t));
+  });
+
+  return { baseTags, inferredTags, existingTitles: new Set(profileGifts.map(g => g.title.toLowerCase())) };
+}
+
+function onIdeaProfileChange() {
+  ideaSeed = 0;
+  renderRecommendations();
+}
+
+function refreshMoreIdeas() {
+  ideaSeed += 1;
+  renderRecommendations();
+  showToast('Ideas actualizadas según su perfil y listas');
+}
+
+function dismissIdea(profileId, title) {
+  if (!state.dismissedIdeas[profileId]) state.dismissedIdeas[profileId] = [];
+  const key = title.toLowerCase();
+  if (!state.dismissedIdeas[profileId].includes(key)) {
+    state.dismissedIdeas[profileId].push(key);
+    saveState();
+    showToast('Idea ocultada para este perfil');
+  }
+}
+
+function restoreDismissedIdeas() {
+  const profileId = document.getElementById('ideaProfileSelect').value;
+  if (!profileId) return;
+  state.dismissedIdeas[profileId] = [];
+  saveState();
+  showToast('Ideas ocultas restauradas');
+}
+
+async function copyProfileGiftList() {
+  const profileId = document.getElementById('ideaProfileSelect').value;
+  const p = state.profiles.find(x => x.id === profileId);
+  if (!p) return;
+  const items = state.gifts.filter(g => g.profileId === profileId);
+  if (!items.length) return showToast('Este perfil aún no tiene regalos guardados');
+  const lines = [
+    `Lista de regalos — ${p.alias}`,
+    ...items.map(g => `• ${g.title} (${g.price} €) [${statusLabel(g.status)}]${g.rating ? ' ' + g.rating + '/5★' : ''}${g.notes ? ' - ' + g.notes : ''}`)
+  ];
+  const text = lines.join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('Lista copiada al portapapeles');
+  } catch {
+    prompt('Copia la lista manualmente:', text);
+  }
+}
+
+function openStoreModal(id = '') {
+  document.getElementById('sId').value = id;
+  if (id) {
+    const s = state.stores.find(x => x.id === id);
+    document.getElementById('sName').value = s.name;
+    document.getElementById('sUrl').value = s.url;
+    document.getElementById('sDealsUrl').value = s.dealsUrl || '';
+  } else {
+    document.getElementById('sName').value = '';
+    document.getElementById('sUrl').value = '';
+    document.getElementById('sDealsUrl').value = '';
+  }
+  document.getElementById('storeModal').classList.add('open');
+}
+
+function saveStore() {
+  const id = document.getElementById('sId').value || 's_' + Date.now();
+  const name = document.getElementById('sName').value.trim();
+  const url = document.getElementById('sUrl').value.trim();
+  if (!name || !url) return alert('Indica nombre y URL de búsqueda');
+  const dealsUrl = document.getElementById('sDealsUrl').value.trim();
+  const existing = state.stores.find(x => x.id === id);
+  const data = { id, name, url, dealsUrl, enabled: existing ? existing.enabled : true };
+  const idx = state.stores.findIndex(x => x.id === id);
+  if (idx >= 0) state.stores[idx] = data; else state.stores.push(data);
+  closeModal('storeModal');
+  saveState();
+  showToast('Web guardada');
+}
+
+function toggleStore(id) {
+  const s = state.stores.find(x => x.id === id);
+  if (!s) return;
+  s.enabled = !s.enabled;
+  saveState();
+}
+
+function deleteStore(id) {
+  state.stores = state.stores.filter(x => x.id !== id);
+  saveState();
+}
+
+function addSuggestedStore(name, url, dealsUrl) {
+  if (state.stores.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+    return showToast('Esa web ya está en tu lista');
+  }
+  state.stores.push({
+    id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+    name, url, dealsUrl, enabled: true
+  });
+  saveState();
+  showToast(`${name} añadida`);
+}
+
+function rotateSuggestedStores() {
+  storeSuggestionOffset += 1;
+  renderSuggestedStores();
+}
+
+function renderSuggestedStores() {
+  const el = document.getElementById('suggestedStoresList');
+  if (!el) return;
+  const existing = new Set(state.stores.map(s => s.name.toLowerCase()));
+  const pool = SUGGESTED_STORES.filter(s => !existing.has(s.name.toLowerCase()));
+  if (!pool.length) {
+    el.innerHTML = '<div class="muted">Ya has añadido todas las páginas sugeridas.</div>';
+    return;
+  }
+  const rotated = pool.map((_, i) => pool[(i + storeSuggestionOffset) % pool.length]).slice(0, 3);
+  el.innerHTML = rotated.map(s => `
+    <div class="card" style="padding:10px; margin-bottom:8px; background:#f9f9fb;">
+      <div class="row wrap">
+        <div><strong>${s.name}</strong><div class="muted" style="word-break:break-all;">${s.url}</div></div>
+        <button class="btn small" onclick="addSuggestedStore('${escJs(s.name)}', '${escJs(s.url)}', '${escJs(s.dealsUrl)}')">+ Añadir</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderHome() {
+  const spent = state.gifts.filter(g => g.status === 'comprado' || g.status === 'entregado').reduce((s, g) => s + g.price, 0);
+  const pct = state.globalBudget > 0 ? Math.min(100, (spent / state.globalBudget) * 100) : 0;
+  document.getElementById('globalBudgetText').textContent = `${spent.toFixed(0)} € / ${state.globalBudget.toFixed(0)} €`;
+  document.getElementById('globalProgress').style.width = pct + '%';
+  document.getElementById('globalRemaining').textContent = `Disponible: ${(state.globalBudget - spent).toFixed(0)} €`;
+  document.getElementById('statProfiles').textContent = state.profiles.length;
+  document.getElementById('statIdeas').textContent = state.gifts.filter(g => g.status === 'idea').length;
+  document.getElementById('statDone').textContent = state.gifts.filter(g => DONE_STATUSES.has(g.status)).length;
+
+  const recent = [...state.gifts].reverse().slice(0, 4);
+  document.getElementById('recentGifts').innerHTML = recent.length
+    ? recent.map(g => {
+        const p = state.profiles.find(x => x.id === g.profileId);
+        return `<div class="row" style="padding:6px 0; border-bottom:1px solid #f0f0f5;">
+          <div><strong>${g.title}</strong><div class="muted">${p ? p.alias : ''} · ${statusLabel(g.status)}${g.rating ? ' · ' + g.rating + '★' : ''}</div></div>
+          <strong>${g.price} €</strong>
+        </div>`;
+      }).join('')
+    : '<div class="muted">Aún no hay regalos registrados.</div>';
+}
+
+function renderProfiles() {
+  const el = document.getElementById('profilesList');
+  if (!state.profiles.length) {
+    el.innerHTML = '<div class="card muted">Pulsa "+ Perfil" para añadir una persona.</div>';
+    return;
+  }
+  el.innerHTML = state.profiles.map(p => {
+    const personGifts = state.gifts.filter(g => g.profileId === p.id);
+    const spent = personGifts.filter(g => g.status === 'comprado' || g.status === 'entregado').reduce((s, g) => s + g.price, 0);
+    return `<div class="card">
+      <div class="row">
+        <strong>${p.alias}</strong>
+        <span class="muted">${p.age} · ${p.sex}</span>
+      </div>
+      <div class="muted" style="margin:4px 0;">${p.city || ''} ${p.job ? '· ' + p.job : ''}</div>
+      <div style="margin:6px 0;">${p.tags.map(t => `<span class="badge">${t}</span>`).join('')}</div>
+      <div class="muted">Gastado: ${spent} € / Presupuesto: ${p.budget} € · ${personGifts.length} guardados</div>
+      <div class="row wrap" style="margin-top:8px;">
+        <button class="btn small" onclick="openPersonGiftsModal('${p.id}')">Regalos e ideas</button>
+        <button class="btn small secondary" onclick="openProfileModal('${p.id}')">Editar</button>
+        <button class="btn small danger" onclick="deleteProfile('${p.id}')">Borrar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderRecommendations() {
+  const sel = document.getElementById('ideaProfileSelect');
+  const current = sel.value;
+  sel.innerHTML = state.profiles.map(p => `<option value="${p.id}">${p.alias}</option>`).join('');
+  if (current && state.profiles.some(p => p.id === current)) sel.value = current;
+
+  const list = document.getElementById('recommendationsList');
+  const summaryEl = document.getElementById('ideaContextSummary');
+  const restoreBtn = document.getElementById('restoreDismissedBtn');
+  const p = state.profiles.find(x => x.id === sel.value);
+
+  if (!p) {
+    summaryEl.textContent = '';
+    restoreBtn.style.display = 'none';
+    list.innerHTML = '<div class="card muted">Crea un perfil para ver ideas.</div>';
+    return;
+  }
+
+  const dismissed = new Set(state.dismissedIdeas[p.id] || []);
+  restoreBtn.style.display = dismissed.size ? 'inline-block' : 'none';
+  restoreBtn.textContent = `Restaurar (${dismissed.size})`;
+
+  const { baseTags, inferredTags, existingTitles } = getAffinityTokens(p.id);
+  const savedCount = state.gifts.filter(g => g.profileId === p.id).length;
+  const fullCatalog = getFullCatalog();
+  summaryEl.textContent = `Basado en ${baseTags.size} gustos y ${savedCount} regalos · ${fullCatalog.length} ideas en catálogo · ${dismissed.size} ocultas.`;
+
+  const scored = fullCatalog
+    .filter(item => !dismissed.has(item.title.toLowerCase()) && !existingTitles.has(item.title.toLowerCase()))
+    .map((item, idx) => {
+      const directMatches = item.tags.filter(t => baseTags.has(t)).length;
+      const inferredMatches = item.tags.filter(t => inferredTags.has(t)).length;
+      const budgetBonus = p.budget > 0 && item.price > 0 && item.price <= p.budget ? 1 : 0;
+      const rotation = ((idx + ideaSeed * 5) % Math.max(1, fullCatalog.length)) * 0.05;
+      const allProfilesHaveIt = state.profiles.length > 0 && state.profiles.every(pr =>
+        state.gifts.some(g => g.profileId === pr.id && g.title.toLowerCase() === item.title.toLowerCase())
+      );
+      return {
+        ...item,
+        allProfilesHaveIt,
+        score: directMatches * 3 + inferredMatches * 1.5 + budgetBonus + rotation
+      };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  if (!scored.length) {
+    list.innerHTML = '<div class="card muted">No quedan ideas disponibles con los filtros actuales. Pulsa "Restaurar" o añade más gustos al perfil.</div>';
+    return;
+  }
+
+  list.innerHTML = scored.map(item => `
+    <div class="card">
+      <div class="row">
+        <strong>${item.title}</strong>
+        <strong>${item.price > 0 ? '~' + item.price + ' €' : 'General'}</strong>
+      </div>
+      <div style="margin:4px 0;">
+        ${item.tags.map(t => {
+          const cls = baseTags.has(t) ? 'green' : (inferredTags.has(t) ? 'purple' : '');
+          return `<span class="badge ${cls}">${t}</span>`;
+        }).join('')}
+      </div>
+      ${storeLinks(item.title)}
+      <div class="row wrap" style="margin-top:8px;">
+        <button class="btn small" ${item.allProfilesHaveIt ? 'disabled' : ''} onclick="quickAddIdeaToProfile('${p.id}', '${escJs(item.title)}', ${item.price}, 'idea')">+ Agregar</button>
+        <button class="btn small secondary" onclick="quickAddIdeaToProfile('${p.id}', '${escJs(item.title)}', ${item.price}, 'pasado')">Ya se lo hice</button>
+        <button class="btn small danger" onclick="smartDiscardIdea('${p.id}', '${escJs(item.title)}', ${item.allProfilesHaveIt})">${item.allProfilesHaveIt ? 'Ocultar básica' : 'Descartar'}</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderGifts() {
+  const filter = document.getElementById('giftFilterStatus').value;
+  const items = state.gifts.filter(g => {
+    if (filter === 'active') return g.status === 'idea' || g.status === 'comprando';
+    if (filter === 'all') return true;
+    return g.status === filter;
+  });
+  const el = document.getElementById('giftsList');
+  if (!items.length) { el.innerHTML = '<div class="card muted">No hay regalos en esta vista.</div>'; return; }
+  el.innerHTML = items.map(g => {
+    const p = state.profiles.find(x => x.id === g.profileId);
+    const badgeClass = DONE_STATUSES.has(g.status) ? 'green' : 'orange';
+    return `<div class="card">
+      <div class="row">
+        <strong>${g.title}</strong>
+        <strong>${g.price} €</strong>
+      </div>
+      <div class="muted">${p ? p.alias : ''} ${g.notes ? '· ' + g.notes : ''}</div>
+      ${renderRating(g.rating, g.review)}
+      <div style="margin:6px 0;"><span class="badge ${badgeClass}">${statusLabel(g.status)}</span></div>
+      ${storeLinks(g.title)}
+      <div class="row wrap" style="margin-top:8px;">
+        ${g.status !== 'comprando' ? `<button class="btn small warn" onclick="setGiftStatus('${g.id}', 'comprando')">Comprando</button>` : ''}
+        <button class="btn small success" onclick="setGiftStatus('${g.id}', 'comprado')">Comprado</button>
+        <button class="btn small secondary" onclick="openGiftModal('${g.id}')">Editar</button>
+        <button class="btn small danger" onclick="deleteGift('${g.id}')">Borrar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDoneGifts() {
+  const filter = document.getElementById('doneFilterStatus').value;
+  const items = state.gifts.filter(g => {
+    if (!DONE_STATUSES.has(g.status)) return false;
+    return filter === 'all' ? true : g.status === filter;
+  });
+  const total = items.reduce((s, g) => s + g.price, 0);
+  document.getElementById('doneSummary').textContent = `${items.length} regalo(s) · ${total.toFixed(0)} €`;
+  const el = document.getElementById('doneGiftsList');
+  if (!items.length) {
+    el.innerHTML = '<div class="card muted">Todavía no hay regalos realizados ni históricos en este filtro.</div>';
+    return;
+  }
+  el.innerHTML = items.map(g => {
+    const p = state.profiles.find(x => x.id === g.profileId);
+    return `<div class="card">
+      <div class="row">
+        <strong>${g.title}</strong>
+        <strong>${g.price} €</strong>
+      </div>
+      <div class="muted">${p ? p.alias : ''} ${g.notes ? '· ' + g.notes : ''}</div>
+      ${renderRating(g.rating, g.review)}
+      <div style="margin:6px 0;"><span class="badge green">${statusLabel(g.status)}</span></div>
+      <div class="row wrap" style="margin-top:8px;">
+        ${g.status !== 'entregado' ? `<button class="btn small success" onclick="setGiftStatus('${g.id}', 'entregado')">Marcar entregado</button>` : ''}
+        <button class="btn small secondary" onclick="openGiftModal('${g.id}')">Editar</button>
+        <button class="btn small danger" onclick="deleteGift('${g.id}')">Borrar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderStores() {
+  const el = document.getElementById('storesList');
+  el.innerHTML = state.stores.map(s => `
+    <div class="card" style="padding:10px; margin-bottom:8px; background:#f9f9fb;">
+      <div class="row wrap">
+        <div>
+          <strong>${s.name}</strong>
+          <div class="muted" style="word-break:break-all;">${s.url}</div>
+        </div>
+        <span class="badge ${s.enabled ? 'green' : 'gray'}">${s.enabled ? 'Activa' : 'Pausada'}</span>
+      </div>
+      <div class="row wrap" style="margin-top:8px;">
+        ${s.dealsUrl ? `<a class="btn small secondary" style="text-decoration:none;" href="${s.dealsUrl}" target="_blank" rel="noopener">Ver ofertas</a>` : ''}
+        <button class="btn small secondary" onclick="toggleStore('${s.id}')">${s.enabled ? 'Pausar' : 'Activar'}</button>
+        <button class="btn small secondary" onclick="openStoreModal('${s.id}')">Editar</button>
+        <button class="btn small danger" onclick="deleteStore('${s.id}')">Borrar</button>
+      </div>
+    </div>
+  `).join('');
+  renderSuggestedStores();
+  renderDeals();
+}
+
+function renderDeals() {
+  const sel = document.getElementById('dealProfileSelect');
+  const current = sel.value;
+  sel.innerHTML = state.profiles.map(p => `<option value="${p.id}">${p.alias}</option>`).join('');
+  if (current && state.profiles.some(p => p.id === current)) sel.value = current;
+  const p = state.profiles.find(x => x.id === sel.value);
+  const el = document.getElementById('dealsList');
+  const activeStores = state.stores.filter(s => s.enabled);
+
+  if (!p || !activeStores.length) {
+    el.innerHTML = '<div class="muted">Activa al menos una web y crea un perfil para generar búsquedas de ofertas.</div>';
+    return;
+  }
+
+  const queries = [
+    ...p.tags.slice(0, 3).map(t => ({ label: `Ofertas ${t}`, q: `${t} oferta descuento` })),
+    { label: `Chollos presupuesto ${p.budget}€`, q: `regalo ${p.tags[0] || ''} menos ${p.budget} euros` }
+  ];
+
+  el.innerHTML = queries.map(item => `
+    <div class="card" style="padding:10px; margin-bottom:8px;">
+      <strong>${item.label}</strong>
+      <div class="store-links">${
+        activeStores.map(s => {
+          const href = s.url.includes('{q}') ? s.url.replace('{q}', encodeURIComponent(item.q)) : s.url;
+          return `<a href="${href}" target="_blank" rel="noopener">${s.name}</a>`;
+        }).join('')
+      }</div>
+    </div>
+  `).join('');
+}
+
+function consumeShareParams() {
+  const params = new URLSearchParams(window.location.search);
+  const title = (params.get('shareTitle') || params.get('title') || '').trim();
+  const url = (params.get('shareUrl') || params.get('url') || '').trim();
+  if (!title && !url) return;
+
+  const cleanTitle = title || url;
+  const notes = url ? `Enlace: ${url}` : 'Compartido desde navegador';
+  openGiftModal('', cleanTitle, 0, state.profiles[0]?.id || '', 'idea');
+  document.getElementById('gNotes').value = notes;
+  window.history.replaceState({}, document.title, window.location.pathname);
+  showToast('Artículo listo para asignar a un perfil');
+}
+
+function renderAll() {
+  renderHome();
+  renderProfiles();
+  renderRecommendations();
+  renderGifts();
+  renderDoneGifts();
+  renderStores();
+  renderPersonGiftsModal();
+}
+
+renderAll();
+consumeShareParams();
+</script>
+</body>
+</html>
