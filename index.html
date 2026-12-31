@@ -78,8 +78,20 @@
     .store-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .store-links a {
       text-decoration: none; font-size: 12px; font-weight: 600;
-      padding: 5px 9px; border-radius: 8px; background: #f2f2f7; color: var(--text);
+      padding: 5px 9px; border-radius: 8px; background: #fff; border: 1px solid var(--border); color: var(--text);
     }
+    details.store-details {
+      margin-top: 8px; border: 1px solid var(--border); border-radius: 10px;
+      background: #f9f9fb; padding: 6px 10px;
+    }
+    details.store-details > summary {
+      list-style: none; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center; user-select: none;
+    }
+    details.store-details > summary::-webkit-details-marker { display: none; }
+    details.store-details > summary::after { content: "▾"; font-size: 12px; transition: transform 0.2s; }
+    details.store-details[open] > summary::after { transform: rotate(180deg); }
+    details.store-details .store-links { margin-top: 8px; }
     .toast {
       position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom));
       transform: translateX(-50%); background: rgba(28,28,30,0.94); color: #fff;
@@ -117,38 +129,6 @@
       border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .chip-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-	details.store-details {
-	  margin-top: 8px;
-	  border: 1px solid var(--border);
-	  border-radius: 10px;
-	  background: #f9f9fb;
-	  padding: 6px 10px;
-	}
-	details.store-details > summary {
-	  list-style: none;
-	  cursor: pointer;
-	  font-size: 12px;
-	  font-weight: 600;
-	  color: var(--muted);
-	  display: flex;
-	  justify-content: space-between;
-	  align-items: center;
-	  user-select: none;
-	}
-	details.store-details > summary::-webkit-details-marker {
-	  display: none;
-	}
-	details.store-details > summary::after {
-	  content: "▾";
-	  font-size: 12px;
-	  transition: transform 0.2s;
-	}
-	details.store-details[open] > summary::after {
-	  transform: rotate(180deg);
-	}
-	details.store-details .store-links {
-	  margin-top: 8px;
-	}
   </style>
 </head>
 <body>
@@ -362,7 +342,7 @@
   </div>
 </div>
 
-<!-- MODAL REGALO (top-modal para verse sobre personGiftsModal) -->
+<!-- MODAL REGALO -->
 <div id="giftModal" class="modal top-modal">
   <div class="modal-content">
     <div class="row" style="margin-bottom:10px;">
@@ -420,11 +400,29 @@
       <button class="chip-btn" data-filter="comprando" onclick="setPersonFilter('comprando', this)">Comprando</button>
       <button class="chip-btn" data-filter="done" onclick="setPersonFilter('done', this)">Realizados</button>
     </div>
+    <div class="row wrap" style="margin:0 0 10px;">
+      <span class="muted">Ordenar guardados:</span>
+      <select id="personGiftSort" onchange="setPersonSort(this.value)" style="margin:0; width:auto; padding:6px 10px; font-size:13px;">
+        <option value="default">Orden original</option>
+        <option value="price-asc">Precio: menor a mayor</option>
+        <option value="price-desc">Precio: mayor a menor</option>
+        <option value="rating-desc">Valoración: mayor a menor</option>
+        <option value="rating-asc">Valoración: menor a mayor</option>
+      </select>
+    </div>
     <div id="personSavedGifts"></div>
+
     <div class="sub-section">
       <div class="row wrap" style="margin-bottom:6px;">
         <strong>Ideas propuestas dinámicas</strong>
-        <button class="btn small secondary" onclick="refreshPersonProposed()">↻ Otras afines</button>
+        <div class="row wrap" style="gap:6px;">
+          <select id="personProposalSort" onchange="setPersonProposalSort(this.value)" style="margin:0; width:auto; padding:5px 8px; font-size:12px;">
+            <option value="affinity">Afinidad</option>
+            <option value="price-asc">Precio ↑</option>
+            <option value="price-desc">Precio ↓</option>
+          </select>
+          <button class="btn small secondary" onclick="refreshPersonProposed()">↻ Otras afines</button>
+        </div>
       </div>
       <div id="personProposedIdeas"></div>
     </div>
@@ -523,6 +521,8 @@ let personProposalOffset = 0;
 let storeSuggestionOffset = 0;
 let activePersonModalId = null;
 let activePersonFilter = 'all';
+let activePersonSort = 'default';
+let activePersonProposalSort = 'affinity';
 
 function getActiveStores() {
   const merged = new Map();
@@ -633,12 +633,10 @@ function storeLinks(query) {
   const q = encodeURIComponent(query);
   const activeStores = getActiveStores().filter(s => s.enabled);
   if (!activeStores.length) return '';
-
   const linksHtml = activeStores.map(s => {
     const href = s.url.includes('{q}') ? s.url.replace('{q}', q) : `${s.url}${q}`;
     return `<a href="${href}" target="_blank" rel="noopener">${s.name}</a>`;
   }).join('');
-
   return `
     <details class="store-details">
       <summary>Buscar en webs (${activeStores.length})</summary>
@@ -975,6 +973,8 @@ function closeModal(id) {
   if (id === 'personGiftsModal') {
     activePersonModalId = null;
     activePersonFilter = 'all';
+    activePersonSort = 'default';
+    activePersonProposalSort = 'affinity';
   }
 }
 
@@ -985,13 +985,9 @@ function quickAddIdeaToProfile(profileId, title, price, status = 'idea') {
   if (exists) return showToast(`Ya está en la lista de ${p.alias}`);
   state.gifts.push({
     id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-    profileId,
-    title,
-    price: Number(price) || 0,
-    status,
+    profileId, title, price: Number(price) || 0, status,
     notes: status === 'pasado' ? 'Regalo histórico' : 'Añadido desde Ideas',
-    rating: 0,
-    review: ''
+    rating: 0, review: ''
   });
   saveState();
   showToast(status === 'pasado' ? `Registrado como pasado para ${p.alias}` : `Agregado a ${p.alias}`);
@@ -1006,7 +1002,7 @@ function smartDiscardIdea(profileId, title, allProfilesHaveIt) {
   if (!state.dismissedIdeas[profileId]) state.dismissedIdeas[profileId] = [];
   if (!state.dismissedIdeas[profileId].includes(key)) state.dismissedIdeas[profileId].push(key);
   saveState();
-  showToast(allProfilesHaveIt ? 'Ocultada como básica y cargando afines' : 'Descartada y cargando nuevas afines');
+  showToast(allProfilesHaveIt ? 'Ocultada como básica y cargando afines' : 'Descartada y cargando nueva afín');
 }
 
 function setPersonFilter(filter, btn) {
@@ -1014,6 +1010,46 @@ function setPersonFilter(filter, btn) {
   document.querySelectorAll('#personFilterChips .chip-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   renderPersonGiftsModal();
+}
+
+function setPersonSort(sortValue) {
+  activePersonSort = sortValue || 'default';
+  renderPersonGiftsModal();
+}
+
+function setPersonProposalSort(sortValue) {
+  activePersonProposalSort = sortValue || 'affinity';
+  renderPersonGiftsModal();
+}
+
+function sortPersonGifts(items, sortValue) {
+  const list = [...items];
+  switch (sortValue) {
+    case 'price-asc':
+      return list.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+    case 'price-desc':
+      return list.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+    case 'rating-desc':
+      return list.sort((a, b) => {
+        const ra = Number(a.rating) || 0;
+        const rb = Number(b.rating) || 0;
+        if (!ra && !rb) return 0;
+        if (!ra) return 1;
+        if (!rb) return -1;
+        return rb - ra;
+      });
+    case 'rating-asc':
+      return list.sort((a, b) => {
+        const ra = Number(a.rating) || 0;
+        const rb = Number(b.rating) || 0;
+        if (!ra && !rb) return 0;
+        if (!ra) return 1;
+        if (!rb) return -1;
+        return ra - rb;
+      });
+    default:
+      return list;
+  }
 }
 
 function refreshPersonProposed() {
@@ -1024,15 +1060,21 @@ function refreshPersonProposed() {
 function openPersonGiftsModal(profileId) {
   activePersonModalId = profileId;
   activePersonFilter = 'all';
+  activePersonSort = 'default';
+  activePersonProposalSort = 'affinity';
   personProposalOffset = 0;
   document.querySelectorAll('#personFilterChips .chip-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.filter === 'all');
   });
+  const sortEl = document.getElementById('personGiftSort');
+  if (sortEl) sortEl.value = 'default';
+  const propSortEl = document.getElementById('personProposalSort');
+  if (propSortEl) propSortEl.value = 'affinity';
   renderPersonGiftsModal();
   document.getElementById('personGiftsModal').classList.add('open');
 }
 
-function getDynamicProposalsForProfile(profileId, limit = 6, offset = 0) {
+function getDynamicProposalsForProfile(profileId, limit = 6, offset = 0, sortMode = 'affinity') {
   const p = state.profiles.find(x => x.id === profileId);
   if (!p) return [];
   const dismissed = new Set(state.dismissedIdeas[profileId] || []);
@@ -1058,7 +1100,11 @@ function getDynamicProposalsForProfile(profileId, limit = 6, offset = 0) {
   const ordered = safeOffset === 0
     ? candidates
     : [...candidates.slice(safeOffset), ...candidates.slice(0, safeOffset)];
-  return ordered.slice(0, limit);
+
+  const slice = ordered.slice(0, limit);
+  if (sortMode === 'price-asc') return slice.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+  if (sortMode === 'price-desc') return slice.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+  return slice;
 }
 
 function renderPersonGiftsModal() {
@@ -1068,11 +1114,14 @@ function renderPersonGiftsModal() {
   document.getElementById('personModalTitle').textContent = `Regalos e ideas — ${p.alias}`;
 
   const allPersonGifts = state.gifts.filter(g => g.profileId === p.id);
-  const filtered = allPersonGifts.filter(g => {
-    if (activePersonFilter === 'all') return true;
-    if (activePersonFilter === 'done') return DONE_STATUSES.has(g.status);
-    return g.status === activePersonFilter;
-  });
+  const filtered = sortPersonGifts(
+    allPersonGifts.filter(g => {
+      if (activePersonFilter === 'all') return true;
+      if (activePersonFilter === 'done') return DONE_STATUSES.has(g.status);
+      return g.status === activePersonFilter;
+    }),
+    activePersonSort
+  );
 
   const savedEl = document.getElementById('personSavedGifts');
   savedEl.innerHTML = filtered.length
@@ -1084,6 +1133,7 @@ function renderPersonGiftsModal() {
         </div>
         <div class="muted">${g.price} € ${g.notes ? '· ' + g.notes : ''}</div>
         ${renderRating(g.rating, g.review)}
+        ${storeLinks(g.title)}
         <div class="row wrap" style="margin-top:8px;">
           ${g.status !== 'comprando' ? `<button class="btn small warn" onclick="setGiftStatus('${g.id}', 'comprando')">Comprando</button>` : ''}
           ${g.status !== 'comprado' ? `<button class="btn small success" onclick="setGiftStatus('${g.id}', 'comprado')">Comprado</button>` : ''}
@@ -1094,7 +1144,7 @@ function renderPersonGiftsModal() {
       </div>`).join('')
     : '<div class="muted">No hay elementos en este filtro para esta persona.</div>';
 
-  const proposed = getDynamicProposalsForProfile(p.id, 6, personProposalOffset);
+  const proposed = getDynamicProposalsForProfile(p.id, 6, personProposalOffset, activePersonProposalSort);
   const propEl = document.getElementById('personProposedIdeas');
   propEl.innerHTML = proposed.length
     ? proposed.map(item => `
@@ -1104,6 +1154,7 @@ function renderPersonGiftsModal() {
           <strong>${item.price > 0 ? '~' + item.price + ' €' : 'General'}</strong>
         </div>
         <div class="muted">${item.isDirectMatch ? 'Afinidad directa' : 'Lista relacionada'} · ${item.tags.join(', ')}</div>
+        ${storeLinks(item.title)}
         <div class="row wrap" style="margin-top:8px;">
           <button class="btn small" onclick="quickAddIdeaToProfile('${p.id}', '${escJs(item.title)}', ${item.price}, 'idea')">+ Agregar</button>
           <button class="btn small secondary" onclick="quickAddIdeaToProfile('${p.id}', '${escJs(item.title)}', ${item.price}, 'pasado')">Ya se lo hice</button>
@@ -1199,7 +1250,7 @@ function dismissIdea(profileId, title) {
   if (!state.dismissedIdeas[profileId].includes(key)) {
     state.dismissedIdeas[profileId].push(key);
     saveState();
-    showToast('Propuesta eliminada; se ha cargado la siguiente afín');
+    showToast('Propuesta eliminada; cargando nueva afín');
   }
 }
 
