@@ -117,6 +117,38 @@
       border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .chip-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+	details.store-details {
+	  margin-top: 8px;
+	  border: 1px solid var(--border);
+	  border-radius: 10px;
+	  background: #f9f9fb;
+	  padding: 6px 10px;
+	}
+	details.store-details > summary {
+	  list-style: none;
+	  cursor: pointer;
+	  font-size: 12px;
+	  font-weight: 600;
+	  color: var(--muted);
+	  display: flex;
+	  justify-content: space-between;
+	  align-items: center;
+	  user-select: none;
+	}
+	details.store-details > summary::-webkit-details-marker {
+	  display: none;
+	}
+	details.store-details > summary::after {
+	  content: "▾";
+	  font-size: 12px;
+	  transition: transform 0.2s;
+	}
+	details.store-details[open] > summary::after {
+	  transform: rotate(180deg);
+	}
+	details.store-details .store-links {
+	  margin-top: 8px;
+	}
   </style>
 </head>
 <body>
@@ -601,12 +633,18 @@ function storeLinks(query) {
   const q = encodeURIComponent(query);
   const activeStores = getActiveStores().filter(s => s.enabled);
   if (!activeStores.length) return '';
-  return `<div class="store-links">${
-    activeStores.map(s => {
-      const href = s.url.includes('{q}') ? s.url.replace('{q}', q) : `${s.url}${q}`;
-      return `<a href="${href}" target="_blank" rel="noopener">${s.name}</a>`;
-    }).join('')
-  }</div>`;
+
+  const linksHtml = activeStores.map(s => {
+    const href = s.url.includes('{q}') ? s.url.replace('{q}', q) : `${s.url}${q}`;
+    return `<a href="${href}" target="_blank" rel="noopener">${s.name}</a>`;
+  }).join('');
+
+  return `
+    <details class="store-details">
+      <summary>Buscar en webs (${activeStores.length})</summary>
+      <div class="store-links">${linksHtml}</div>
+    </details>
+  `;
 }
 
 /* ====== EXPORTACIÓN / IMPORTACIÓN POR ENTIDADES ====== */

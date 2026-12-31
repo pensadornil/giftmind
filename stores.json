@@ -1,5 +1,772 @@
 [
-  { "id": "s_amz", "name": "Amazon", "url": "https://www.amazon.es/s?k={q}", "dealsUrl": "https://www.amazon.es/deals", "enabled": true },
-  { "id": "s_eci", "name": "El Corte Inglés", "url": "https://www.elcorteingles.es/search/?s={q}", "dealsUrl": "https://www.elcorteingles.es/ofertas/", "enabled": true },
-  { "id": "s_mm", "name": "MediaMarkt", "url": "https://www.mediamarkt.es/es/search.html?query={q}", "dealsUrl": "https://www.mediamarkt.es/es/campaign/ofertas.html", "enabled": true }
+  {
+    "id": "s_amz",
+    "name": "Amazon",
+    "url": "https://www.amazon.es/s?k={q}",
+    "dealsUrl": "https://www.amazon.es/deals",
+    "enabled": true
+  },
+  {
+    "id": "s_eci",
+    "name": "El Corte Inglés",
+    "url": "https://www.elcorteingles.es/search/?s={q}",
+    "dealsUrl": "https://www.elcorteingles.es/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_mm",
+    "name": "MediaMarkt",
+    "url": "https://www.mediamarkt.es/es/search.html?query={q}",
+    "dealsUrl": "https://www.mediamarkt.es/es/campaign/ofertas.html",
+    "enabled": true
+  },
+  {
+    "id": "s_pcc",
+    "name": "PcComponentes",
+    "url": "https://www.pccomponentes.com/buscar/?query={q}",
+    "dealsUrl": "https://www.pccomponentes.com/ofertas-especiales",
+    "enabled": true
+  },
+  {
+    "id": "s_fnac",
+    "name": "Fnac",
+    "url": "https://www.fnac.es/SearchResult/ResultList.aspx?Search={q}",
+    "dealsUrl": "https://www.fnac.es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_car",
+    "name": "Carrefour",
+    "url": "https://www.carrefour.es/?q={q}",
+    "dealsUrl": "https://www.carrefour.es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_ali",
+    "name": "AliExpress",
+    "url": "https://es.aliexpress.com/w/wholesale-{q}.html",
+    "dealsUrl": "https://es.aliexpress.com/p/calp-plus/index.html",
+    "enabled": true
+  },
+  {
+    "id": "s_temu",
+    "name": "Temu",
+    "url": "https://www.temu.com/es/search_result.html?search_key={q}",
+    "dealsUrl": "https://www.temu.com/es",
+    "enabled": true
+  },
+  {
+    "id": "s_ebay",
+    "name": "eBay",
+    "url": "https://www.ebay.es/sch/i.html?_nkw={q}",
+    "dealsUrl": "https://www.ebay.es/deals",
+    "enabled": true
+  },
+  {
+    "id": "s_miravia",
+    "name": "Miravia",
+    "url": "https://www.miravia.es/s?q={q}",
+    "dealsUrl": "https://www.miravia.es",
+    "enabled": true
+  },
+  {
+    "id": "s_zara",
+    "name": "Zara",
+    "url": "https://www.zara.com/es/es/search?searchTerm={q}",
+    "dealsUrl": "https://www.zara.com/es/es/rebajas-l1350.html",
+    "enabled": true
+  },
+  {
+    "id": "s_mango",
+    "name": "Mango",
+    "url": "https://shop.mango.com/es/es/search?kw={q}",
+    "dealsUrl": "https://shop.mango.com/es/es/c/rebajas_d23714494",
+    "enabled": true
+  },
+  {
+    "id": "s_pull",
+    "name": "Pull&Bear",
+    "url": "https://www.pullandbear.com/es/q/{q}",
+    "dealsUrl": "https://www.pullandbear.com/es/",
+    "enabled": true
+  },
+  {
+    "id": "s_bershka",
+    "name": "Bershka",
+    "url": "https://www.bershka.com/es/q/{q}",
+    "dealsUrl": "https://www.bershka.com/es/",
+    "enabled": true
+  },
+  {
+    "id": "s_strad",
+    "name": "Stradivarius",
+    "url": "https://www.stradivarius.com/es/q/{q}",
+    "dealsUrl": "https://www.stradivarius.com/es/",
+    "enabled": true
+  },
+  {
+    "id": "s_massimo",
+    "name": "Massimo Dutti",
+    "url": "https://www.massimodutti.com/es/q/{q}",
+    "dealsUrl": "https://www.massimodutti.com/es/",
+    "enabled": true
+  },
+  {
+    "id": "s_oysho",
+    "name": "Oysho",
+    "url": "https://www.oysho.com/es/q/{q}",
+    "dealsUrl": "https://www.oysho.com/es/",
+    "enabled": true
+  },
+  {
+    "id": "s_lefties",
+    "name": "Lefties",
+    "url": "https://www.lefties.com/es/q/{q}",
+    "dealsUrl": "https://www.lefties.com/es/",
+    "enabled": true
+  },
+  {
+    "id": "s_hm",
+    "name": "H&M",
+    "url": "https://www2.hm.com/es_es/search-results.html?q={q}",
+    "dealsUrl": "https://www2.hm.com/es_es/rebajas.html",
+    "enabled": true
+  },
+  {
+    "id": "s_uniqlo",
+    "name": "Uniqlo",
+    "url": "https://www.uniqlo.com/es/es/search?q={q}",
+    "dealsUrl": "https://www.uniqlo.com/es/es/feature/limited-offers/women",
+    "enabled": true
+  },
+  {
+    "id": "s_asos",
+    "name": "ASOS",
+    "url": "https://www.asos.com/es/search/?q={q}",
+    "dealsUrl": "https://www.asos.com/es/outlet/",
+    "enabled": true
+  },
+  {
+    "id": "s_zalando",
+    "name": "Zalando",
+    "url": "https://www.zalando.es/catalogo/?q={q}",
+    "dealsUrl": "https://www.zalando.es/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_shein",
+    "name": "SHEIN",
+    "url": "https://es.shein.com/pdsearch/{q}/",
+    "dealsUrl": "https://es.shein.com/flashsale.html",
+    "enabled": true
+  },
+  {
+    "id": "s_springfield",
+    "name": "Springfield",
+    "url": "https://myspringfield.com/es/es/search?q={q}",
+    "dealsUrl": "https://myspringfield.com/es/es/rebajas",
+    "enabled": true
+  },
+  {
+    "id": "s_cortefiel",
+    "name": "Cortefiel",
+    "url": "https://cortefiel.com/es/es/search?q={q}",
+    "dealsUrl": "https://cortefiel.com/es/es/rebajas",
+    "enabled": true
+  },
+  {
+    "id": "s_womensecret",
+    "name": "Women'secret",
+    "url": "https://womensecret.com/es/es/search?q={q}",
+    "dealsUrl": "https://womensecret.com/es/es/rebajas",
+    "enabled": true
+  },
+  {
+    "id": "s_pedro",
+    "name": "Pedro del Hierro",
+    "url": "https://pedrodelhierro.com/es/es/search?q={q}",
+    "dealsUrl": "https://pedrodelhierro.com/es/es/rebajas",
+    "enabled": true
+  },
+  {
+    "id": "s_bimba",
+    "name": "Bimba y Lola",
+    "url": "https://www.bimbaylola.com/es_es/search?q={q}",
+    "dealsUrl": "https://www.bimbaylola.com/es_es/",
+    "enabled": true
+  },
+  {
+    "id": "s_scalpers",
+    "name": "Scalpers",
+    "url": "https://scalperscompany.com/search?q={q}",
+    "dealsUrl": "https://scalperscompany.com/",
+    "enabled": true
+  },
+  {
+    "id": "s_hawkers",
+    "name": "Hawkers",
+    "url": "https://www.hawkersco.com/search?q={q}",
+    "dealsUrl": "https://www.hawkersco.com/collections/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_parfois",
+    "name": "Parfois",
+    "url": "https://www.parfois.com/es/es/search?q={q}",
+    "dealsUrl": "https://www.parfois.com/es/es/",
+    "enabled": true
+  },
+  {
+    "id": "s_kiabi",
+    "name": "Kiabi",
+    "url": "https://www.kiabi.es/search?q={q}",
+    "dealsUrl": "https://www.kiabi.es/promociones_288016",
+    "enabled": true
+  },
+  {
+    "id": "s_ca",
+    "name": "C&A",
+    "url": "https://www.c-and-a.com/es/es/shop/search?q={q}",
+    "dealsUrl": "https://www.c-and-a.com/es/es/shop/rebajas",
+    "enabled": true
+  },
+  {
+    "id": "s_benetton",
+    "name": "Benetton",
+    "url": "https://es.benetton.com/search?q={q}",
+    "dealsUrl": "https://es.benetton.com/",
+    "enabled": true
+  },
+  {
+    "id": "s_levis",
+    "name": "Levi's",
+    "url": "https://www.levi.com/ES/es_ES/search/{q}",
+    "dealsUrl": "https://www.levi.com/ES/es_ES/ofertas/c/levi_clothing_sale_es",
+    "enabled": true
+  },
+  {
+    "id": "s_desigual",
+    "name": "Desigual",
+    "url": "https://www.desigual.com/es_ES/search?q={q}",
+    "dealsUrl": "https://www.desigual.com/es_ES/rebajas/",
+    "enabled": true
+  },
+  {
+    "id": "s_cos",
+    "name": "COS",
+    "url": "https://www.cos.com/es_eur/search.html?q={q}",
+    "dealsUrl": "https://www.cos.com/es_eur/",
+    "enabled": true
+  },
+  {
+    "id": "s_arket",
+    "name": "ARKET",
+    "url": "https://www.arket.com/es_eur/search.html?q={q}",
+    "dealsUrl": "https://www.arket.com/es_eur/",
+    "enabled": true
+  },
+  {
+    "id": "s_calzedonia",
+    "name": "Calzedonia",
+    "url": "https://www.calzedonia.com/es/search/?q={q}",
+    "dealsUrl": "https://www.calzedonia.com/es/",
+    "enabled": true
+  },
+  {
+    "id": "s_intimissimi",
+    "name": "Intimissimi",
+    "url": "https://www.intimissimi.com/es/search/?q={q}",
+    "dealsUrl": "https://www.intimissimi.com/es/",
+    "enabled": true
+  },
+  {
+    "id": "s_decathlon",
+    "name": "Decathlon",
+    "url": "https://www.decathlon.es/es/search?Ntt={q}",
+    "dealsUrl": "https://www.decathlon.es/es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_nike",
+    "name": "Nike",
+    "url": "https://www.nike.com/es/w?q={q}",
+    "dealsUrl": "https://www.nike.com/es/w/ofertas-3yaep",
+    "enabled": true
+  },
+  {
+    "id": "s_adidas",
+    "name": "Adidas",
+    "url": "https://www.adidas.es/search?q={q}",
+    "dealsUrl": "https://www.adidas.es/outlet",
+    "enabled": true
+  },
+  {
+    "id": "s_puma",
+    "name": "Puma",
+    "url": "https://eu.puma.com/es/es/search?q={q}",
+    "dealsUrl": "https://eu.puma.com/es/es/outlet",
+    "enabled": true
+  },
+  {
+    "id": "s_reebok",
+    "name": "Reebok",
+    "url": "https://www.reebok.eu/es-es/search?q={q}",
+    "dealsUrl": "https://www.reebok.eu/es-es/outlet",
+    "enabled": true
+  },
+  {
+    "id": "s_nb",
+    "name": "New Balance",
+    "url": "https://www.newbalance.es/es/search?q={q}",
+    "dealsUrl": "https://www.newbalance.es/es/",
+    "enabled": true
+  },
+  {
+    "id": "s_asics",
+    "name": "ASICS",
+    "url": "https://www.asics.com/es/es-es/search/?q={q}",
+    "dealsUrl": "https://www.asics.com/es/es-es/outlet/c/as40000000/",
+    "enabled": true
+  },
+  {
+    "id": "s_ua",
+    "name": "Under Armour",
+    "url": "https://www.underarmour.es/es-es/search?q={q}",
+    "dealsUrl": "https://www.underarmour.es/es-es/c/outlet/",
+    "enabled": true
+  },
+  {
+    "id": "s_sprinter",
+    "name": "Sprinter",
+    "url": "https://www.sprintersports.com/search?q={q}",
+    "dealsUrl": "https://www.sprintersports.com/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_jdsports",
+    "name": "JD Sports",
+    "url": "https://www.jdsports.es/search/{q}/",
+    "dealsUrl": "https://www.jdsports.es/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_footlocker",
+    "name": "Foot Locker",
+    "url": "https://www.footlocker.es/es/search?query={q}",
+    "dealsUrl": "https://www.footlocker.es/es/category/ofertas.html",
+    "enabled": true
+  },
+  {
+    "id": "s_forum",
+    "name": "Forum Sport",
+    "url": "https://www.forumsport.com/es-es/search?q={q}",
+    "dealsUrl": "https://www.forumsport.com/es-es/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_deporvillage",
+    "name": "Deporvillage",
+    "url": "https://www.deporvillage.com/catalogsearch/result/?q={q}",
+    "dealsUrl": "https://www.deporvillage.com/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_tradeinn",
+    "name": "Tradeinn",
+    "url": "https://www.tradeinn.com/es/search?q={q}",
+    "dealsUrl": "https://www.tradeinn.com/es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_barrabes",
+    "name": "Barrabes",
+    "url": "https://www.barrabes.com/buscar?q={q}",
+    "dealsUrl": "https://www.barrabes.com/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_samsung",
+    "name": "Samsung",
+    "url": "https://www.samsung.com/es/search/?searchvalue={q}",
+    "dealsUrl": "https://www.samsung.com/es/offer/",
+    "enabled": true
+  },
+  {
+    "id": "s_apple",
+    "name": "Apple",
+    "url": "https://www.apple.com/es/search/{q}",
+    "dealsUrl": "https://www.apple.com/es/shop/refurbished",
+    "enabled": true
+  },
+  {
+    "id": "s_xiaomi",
+    "name": "Xiaomi",
+    "url": "https://www.mi.com/es/search/{q}",
+    "dealsUrl": "https://www.mi.com/es/event/xiaomi-deals/",
+    "enabled": true
+  },
+  {
+    "id": "s_huawei",
+    "name": "Huawei",
+    "url": "https://consumer.huawei.com/es/search/?keyword={q}",
+    "dealsUrl": "https://consumer.huawei.com/es/offer/",
+    "enabled": true
+  },
+  {
+    "id": "s_lenovo",
+    "name": "Lenovo",
+    "url": "https://www.lenovo.com/es/es/search?fq=&text={q}",
+    "dealsUrl": "https://www.lenovo.com/es/es/d/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_hp",
+    "name": "HP Store",
+    "url": "https://www.hp.com/es-es/shop/list.aspx?sel=ntb&q={q}",
+    "dealsUrl": "https://www.hp.com/es-es/shop/offer.aspx",
+    "enabled": true
+  },
+  {
+    "id": "s_dell",
+    "name": "Dell",
+    "url": "https://www.dell.com/es-es/search/{q}",
+    "dealsUrl": "https://www.dell.com/es-es/shop/deals",
+    "enabled": true
+  },
+  {
+    "id": "s_asus",
+    "name": "ASUS Store",
+    "url": "https://estore.asus.com/es/catalogsearch/result/?q={q}",
+    "dealsUrl": "https://estore.asus.com/es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_coolmod",
+    "name": "Coolmod",
+    "url": "https://www.coolmod.com/buscar/?q={q}",
+    "dealsUrl": "https://www.coolmod.com/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_neobyte",
+    "name": "Neobyte",
+    "url": "https://www.neobyte.es/busqueda?s={q}",
+    "dealsUrl": "https://www.neobyte.es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_ldlc",
+    "name": "LDLC",
+    "url": "https://www.ldlc.com/es-es/buscar/{q}/",
+    "dealsUrl": "https://www.ldlc.com/es-es/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_alternate",
+    "name": "Alternate",
+    "url": "https://www.alternate.es/listing.xhtml?q={q}",
+    "dealsUrl": "https://www.alternate.es/Ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_backmarket",
+    "name": "Back Market",
+    "url": "https://www.backmarket.es/es-es/search?q={q}",
+    "dealsUrl": "https://www.backmarket.es/es-es/l/ofertas-flash/27f41819-0639-4810-95b3-1c4f671c51b2",
+    "enabled": true
+  },
+  {
+    "id": "s_cashconverters",
+    "name": "Cash Converters",
+    "url": "https://www.cashconverters.es/es/es/search/?q={q}",
+    "dealsUrl": "https://www.cashconverters.es/es/es/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_cex",
+    "name": "CeX",
+    "url": "https://es.webuy.com/search?stext={q}",
+    "dealsUrl": "https://es.webuy.com/",
+    "enabled": true
+  },
+  {
+    "id": "s_game",
+    "name": "GAME",
+    "url": "https://www.game.es/buscar/{q}",
+    "dealsUrl": "https://www.game.es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_xtralife",
+    "name": "xtralife",
+    "url": "https://www.xtralife.com/buscar/{q}",
+    "dealsUrl": "https://www.xtralife.com/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_instantgaming",
+    "name": "Instant Gaming",
+    "url": "https://www.instant-gaming.com/es/busquedas/?q={q}",
+    "dealsUrl": "https://www.instant-gaming.com/es/juegos/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_eneba",
+    "name": "Eneba",
+    "url": "https://www.eneba.com/es/store/all?text={q}",
+    "dealsUrl": "https://www.eneba.com/es/store/games-on-sale",
+    "enabled": true
+  },
+  {
+    "id": "s_ikea",
+    "name": "IKEA",
+    "url": "https://www.ikea.com/es/es/search/?q={q}",
+    "dealsUrl": "https://www.ikea.com/es/es/offers/",
+    "enabled": true
+  },
+  {
+    "id": "s_zarahome",
+    "name": "Zara Home",
+    "url": "https://www.zarahome.com/es/q/{q}",
+    "dealsUrl": "https://www.zarahome.com/es/",
+    "enabled": true
+  },
+  {
+    "id": "s_mangohome",
+    "name": "Mango Home",
+    "url": "https://shop.mango.com/es/es/search?kw={q}",
+    "dealsUrl": "https://shop.mango.com/es/es/h/casa",
+    "enabled": true
+  },
+  {
+    "id": "s_hmhome",
+    "name": "H&M Home",
+    "url": "https://www2.hm.com/es_es/home/shop-by-product/search-results.html?q={q}",
+    "dealsUrl": "https://www2.hm.com/es_es/home/ofertas.html",
+    "enabled": true
+  },
+  {
+    "id": "s_maisons",
+    "name": "Maisons du Monde",
+    "url": "https://www.maisonsdumonde.com/ES/es/q/{q}",
+    "dealsUrl": "https://www.maisonsdumonde.com/ES/es/c/promociones",
+    "enabled": true
+  },
+  {
+    "id": "s_sklum",
+    "name": "Sklum",
+    "url": "https://www.sklum.com/es/buscar?controller=search&s={q}",
+    "dealsUrl": "https://www.sklum.com/es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_westwing",
+    "name": "Westwing",
+    "url": "https://www.westwing.es/c/search/?q={q}",
+    "dealsUrl": "https://www.westwing.es/",
+    "enabled": true
+  },
+  {
+    "id": "s_leroy",
+    "name": "Leroy Merlin",
+    "url": "https://www.leroymerlin.es/buscar?q={q}",
+    "dealsUrl": "https://www.leroymerlin.es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_bricodepot",
+    "name": "Brico Depôt",
+    "url": "https://www.bricodepot.es/catalogsearch/result/?q={q}",
+    "dealsUrl": "https://www.bricodepot.es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_bauhaus",
+    "name": "BAUHAUS",
+    "url": "https://www.bauhaus.es/buscar?q={q}",
+    "dealsUrl": "https://www.bauhaus.es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_conforama",
+    "name": "Conforama",
+    "url": "https://www.conforama.es/buscar?q={q}",
+    "dealsUrl": "https://www.conforama.es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_jysk",
+    "name": "JYSK",
+    "url": "https://jysk.es/search?query={q}",
+    "dealsUrl": "https://jysk.es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_tiger",
+    "name": "Flying Tiger",
+    "url": "https://flyingtiger.com/es-es/search?q={q}",
+    "dealsUrl": "https://flyingtiger.com/es-es",
+    "enabled": true
+  },
+  {
+    "id": "s_muji",
+    "name": "MUJI",
+    "url": "https://www.muji.es/buscar?controller=search&s={q}",
+    "dealsUrl": "https://www.muji.es/",
+    "enabled": true
+  },
+  {
+    "id": "s_sephora",
+    "name": "Sephora",
+    "url": "https://www.sephora.es/buscar/?q={q}",
+    "dealsUrl": "https://www.sephora.es/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_primor",
+    "name": "Primor",
+    "url": "https://www.primor.eu/es_es/catalogsearch/result/?q={q}",
+    "dealsUrl": "https://www.primor.eu/es_es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_druni",
+    "name": "Druni",
+    "url": "https://www.druni.es/catalogsearch/result/?q={q}",
+    "dealsUrl": "https://www.druni.es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_douglas",
+    "name": "Douglas",
+    "url": "https://douglas.es/search?q={q}",
+    "dealsUrl": "https://douglas.es/c/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_lookfantastic",
+    "name": "LOOKFANTASTIC",
+    "url": "https://www.lookfantastic.es/elysium.search?search={q}",
+    "dealsUrl": "https://www.lookfantastic.es/offers.list",
+    "enabled": true
+  },
+  {
+    "id": "s_promofarma",
+    "name": "PromoFarma",
+    "url": "https://www.promofarma.com/es/search?q={q}",
+    "dealsUrl": "https://www.promofarma.com/es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_dosfarma",
+    "name": "DosFarma",
+    "url": "https://www.dosfarma.com/catalogsearch/result/?q={q}",
+    "dealsUrl": "https://www.dosfarma.com/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_casadellibro",
+    "name": "Casa del Libro",
+    "url": "https://www.casadellibro.com/busqueda-generica?busqueda={q}",
+    "dealsUrl": "https://www.casadellibro.com/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_abacus",
+    "name": "Abacus",
+    "url": "https://www.abacus.coop/es/buscar?q={q}",
+    "dealsUrl": "https://www.abacus.coop/es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_toysrus",
+    "name": "Toys\"R\"Us",
+    "url": "https://www.toysrus.es/search/?text={q}",
+    "dealsUrl": "https://www.toysrus.es/ofertas/c/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_lego",
+    "name": "LEGO Store",
+    "url": "https://www.lego.com/es-es/search?q={q}",
+    "dealsUrl": "https://www.lego.com/es-es/categories/sales-and-deals",
+    "enabled": true
+  },
+  {
+    "id": "s_juguettos",
+    "name": "Juguettos",
+    "url": "https://juguettos.com/busqueda?controller=search&s={q}",
+    "dealsUrl": "https://juguettos.com/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_regalador",
+    "name": "Regalador",
+    "url": "https://regalador.com/es/buscar/?q={q}",
+    "dealsUrl": "https://regalador.com/es/regalos/originales/",
+    "enabled": true
+  },
+  {
+    "id": "s_curiosite",
+    "name": "Curiosite",
+    "url": "https://www.curiosite.es/buscar?q={q}",
+    "dealsUrl": "https://www.curiosite.es/regalos-originales",
+    "enabled": true
+  },
+  {
+    "id": "s_wonderbox",
+    "name": "Wonderbox",
+    "url": "https://www.wonderbox.es/search?text={q}",
+    "dealsUrl": "https://www.wonderbox.es/ideas-regalo.html",
+    "enabled": true
+  },
+  {
+    "id": "s_smartbox",
+    "name": "Smartbox",
+    "url": "https://www.smartbox.com/es/buscar/?q={q}",
+    "dealsUrl": "https://www.smartbox.com/es/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_tiendanimal",
+    "name": "Tiendanimal",
+    "url": "https://www.tiendanimal.es/buscar?q={q}",
+    "dealsUrl": "https://www.tiendanimal.es/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_kiwoko",
+    "name": "Kiwoko",
+    "url": "https://www.kiwoko.com/buscar?q={q}",
+    "dealsUrl": "https://www.kiwoko.com/ofertas/",
+    "enabled": true
+  },
+  {
+    "id": "s_zooplus",
+    "name": "Zooplus",
+    "url": "https://www.zooplus.es/shop?q={q}",
+    "dealsUrl": "https://www.zooplus.es/specials",
+    "enabled": true
+  },
+  {
+    "id": "s_alcampo",
+    "name": "Alcampo",
+    "url": "https://www.compraonline.alcampo.es/search?q={q}",
+    "dealsUrl": "https://www.alcampo.es/folletos-y-ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_lidl",
+    "name": "Lidl",
+    "url": "https://www.lidl.es/es/search?query={q}",
+    "dealsUrl": "https://www.lidl.es/es/ofertas",
+    "enabled": true
+  },
+  {
+    "id": "s_mrwonderful",
+    "name": "Mr. Wonderful",
+    "url": "https://www.mrwonderful.com/es/catalogsearch/result/?q={q}",
+    "dealsUrl": "https://www.mrwonderful.com/es/rebajas.html",
+    "enabled": true
+  }
 ]
