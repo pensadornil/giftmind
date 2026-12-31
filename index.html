@@ -967,7 +967,6 @@ function smartDiscardIdea(profileId, title, allProfilesHaveIt) {
   }
   if (!state.dismissedIdeas[profileId]) state.dismissedIdeas[profileId] = [];
   if (!state.dismissedIdeas[profileId].includes(key)) state.dismissedIdeas[profileId].push(key);
-  personProposalOffset += 1;
   saveState();
   showToast(allProfilesHaveIt ? 'Ocultada como básica y cargando afines' : 'Descartada y cargando nuevas afines');
 }
@@ -1017,8 +1016,11 @@ function getDynamicProposalsForProfile(profileId, limit = 6, offset = 0) {
     .sort((a, b) => b.score - a.score);
 
   if (!candidates.length) return [];
-  const rotated = candidates.map((_, i) => candidates[(i + offset) % candidates.length]);
-  return rotated.slice(0, limit);
+  const safeOffset = ((offset % candidates.length) + candidates.length) % candidates.length;
+  const ordered = safeOffset === 0
+    ? candidates
+    : [...candidates.slice(safeOffset), ...candidates.slice(0, safeOffset)];
+  return ordered.slice(0, limit);
 }
 
 function renderPersonGiftsModal() {
@@ -1156,10 +1158,11 @@ function refreshMoreIdeas() {
 function dismissIdea(profileId, title) {
   if (!state.dismissedIdeas[profileId]) state.dismissedIdeas[profileId] = [];
   const key = title.toLowerCase();
-  if (!state.dismissedIdeas[profileId].includes(key)) state.dismissedIdeas[profileId].push(key);
-  personProposalOffset += 1;
-  saveState();
-  showToast('Propuesta eliminada; cargando nuevas afines');
+  if (!state.dismissedIdeas[profileId].includes(key)) {
+    state.dismissedIdeas[profileId].push(key);
+    saveState();
+    showToast('Propuesta eliminada; se ha cargado la siguiente afín');
+  }
 }
 
 function restoreDismissedIdeas() {
