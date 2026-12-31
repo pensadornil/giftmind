@@ -392,6 +392,7 @@
   <div class="modal-content">
     <div class="row" style="margin-bottom:6px;">
       <h3 id="personModalTitle" style="margin:0;">Regalos de la persona</h3>
+	  <button class="btn small" onclick="openGiftModalForActivePerson()">+ Idea</button>
       <button class="btn small secondary" onclick="closeModal('personGiftsModal')">Cerrar</button>
     </div>
     <div class="chip-row" id="personFilterChips">
@@ -931,6 +932,10 @@ function openGiftModal(id = '', presetTitle = '', presetPrice = 30, presetProfil
     document.getElementById('gReview').value = '';
   }
   document.getElementById('giftModal').classList.add('open');
+}
+function openGiftModalForActivePerson() {
+  if (!activePersonModalId) return;
+  openGiftModal('', '', 30, activePersonModalId, 'idea');
 }
 
 function saveGift() {
