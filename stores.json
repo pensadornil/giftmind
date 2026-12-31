@@ -1,0 +1,5 @@
+[
+  { "id": "s_amz", "name": "Amazon", "url": "https://www.amazon.es/s?k={q}", "dealsUrl": "https://www.amazon.es/deals", "enabled": true },
+  { "id": "s_eci", "name": "El Corte Inglés", "url": "https://www.elcorteingles.es/search/?s={q}", "dealsUrl": "https://www.elcorteingles.es/ofertas/", "enabled": true },
+  { "id": "s_mm", "name": "MediaMarkt", "url": "https://www.mediamarkt.es/es/search.html?query={q}", "dealsUrl": "https://www.mediamarkt.es/es/campaign/ofertas.html", "enabled": true }
+]

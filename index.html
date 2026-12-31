@@ -84,7 +84,7 @@
       position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom));
       transform: translateX(-50%); background: rgba(28,28,30,0.94); color: #fff;
       padding: 9px 14px; border-radius: 99px; font-size: 13px; font-weight: 600;
-      z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s; max-width: 90vw; text-align: center;
+      z-index: 110; opacity: 0; pointer-events: none; transition: opacity 0.2s; max-width: 90vw; text-align: center;
     }
     .toast.show { opacity: 1; }
     nav.tab-bar {
@@ -103,12 +103,20 @@
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
       z-index: 60; align-items: flex-end; justify-content: center;
     }
+    .modal.top-modal { z-index: 85; }
     .modal.open { display: flex; }
     .modal-content {
       background: #fff; width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto;
       border-radius: 18px 18px 0 0; padding: 18px 16px calc(26px + env(safe-area-inset-bottom));
     }
     .sub-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .entity-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-top: 8px; }
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 10px; }
+    .chip-btn {
+      border: 1px solid var(--border); background: #f2f2f7; color: var(--text);
+      border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
   </style>
 </head>
 <body>
@@ -117,9 +125,7 @@
   <h1 id="headerTitle">Inicio</h1>
   <div class="header-actions">
     <button class="btn small secondary" onclick="editGlobalBudget()">Presupuesto</button>
-    <button class="btn small secondary" onclick="exportBackup()">Exportar</button>
-    <button class="btn small secondary" onclick="document.getElementById('backupInput').click()">Importar</button>
-    <input id="backupInput" type="file" accept="application/json,.json" style="display:none;" onchange="importBackup(event)">
+    <button class="btn small secondary" onclick="openBackupModal()">Datos / JSON</button>
   </div>
 </header>
 
@@ -243,7 +249,7 @@
       <div class="row wrap" style="margin-bottom:8px;">
         <div>
           <strong>Webs de compras y ofertas</strong>
-          <div class="muted">Usa <code>{q}</code> en la URL para búsquedas automáticas</div>
+          <div class="muted">Cargadas desde <code>stores.json</code> + tus webs · Usa <code>{q}</code></div>
         </div>
         <button class="btn small" onclick="openStoreModal()">+ Web</button>
       </div>
@@ -324,11 +330,11 @@
   </div>
 </div>
 
-<!-- MODAL REGALO -->
-<div id="giftModal" class="modal">
+<!-- MODAL REGALO (top-modal para verse sobre personGiftsModal) -->
+<div id="giftModal" class="modal top-modal">
   <div class="modal-content">
     <div class="row" style="margin-bottom:10px;">
-      <h3 style="margin:0;">Añadir / Editar regalo</h3>
+      <h3 style="margin:0;">Añadir / Editar / Valorar regalo</h3>
       <button class="btn small secondary" onclick="closeModal('giftModal')">Cerrar</button>
     </div>
     <input type="hidden" id="gId">
@@ -372,14 +378,23 @@
 <!-- MODAL REGALOS E IDEAS DE UNA PERSONA -->
 <div id="personGiftsModal" class="modal">
   <div class="modal-content">
-    <div class="row" style="margin-bottom:10px;">
+    <div class="row" style="margin-bottom:6px;">
       <h3 id="personModalTitle" style="margin:0;">Regalos de la persona</h3>
       <button class="btn small secondary" onclick="closeModal('personGiftsModal')">Cerrar</button>
     </div>
+    <div class="chip-row" id="personFilterChips">
+      <button class="chip-btn active" data-filter="all" onclick="setPersonFilter('all', this)">Todos</button>
+      <button class="chip-btn" data-filter="idea" onclick="setPersonFilter('idea', this)">Ideas</button>
+      <button class="chip-btn" data-filter="comprando" onclick="setPersonFilter('comprando', this)">Comprando</button>
+      <button class="chip-btn" data-filter="done" onclick="setPersonFilter('done', this)">Realizados</button>
+    </div>
     <div id="personSavedGifts"></div>
     <div class="sub-section">
-      <strong>Ideas propuestas para esta persona</strong>
-      <div id="personProposedIdeas" style="margin-top:8px;"></div>
+      <div class="row wrap" style="margin-bottom:6px;">
+        <strong>Ideas propuestas dinámicas</strong>
+        <button class="btn small secondary" onclick="refreshPersonProposed()">↻ Otras afines</button>
+      </div>
+      <div id="personProposedIdeas"></div>
     </div>
   </div>
 </div>
@@ -402,42 +417,64 @@
   </div>
 </div>
 
+<!-- MODAL EXPORTAR / IMPORTAR POR ENTIDADES -->
+<div id="backupModal" class="modal">
+  <div class="modal-content">
+    <div class="row" style="margin-bottom:10px;">
+      <h3 style="margin:0;">Exportar / Importar datos</h3>
+      <button class="btn small secondary" onclick="closeModal('backupModal')">Cerrar</button>
+    </div>
+    <div id="backupCounts" class="muted" style="margin-bottom:10px;"></div>
+
+    <strong>Exportar paquete completo (GitHub / migración)</strong>
+    <div class="row wrap" style="margin-top:6px;">
+      <button class="btn small" onclick="exportAllEntities(false)">Bundle JSON único</button>
+      <button class="btn small secondary" onclick="exportAllEntities(true)">Bundle + ficheros separados</button>
+    </div>
+
+    <div class="sub-section">
+      <strong>Descargar entidad suelta</strong>
+      <div class="entity-grid">
+        <button class="btn small secondary" onclick="exportSingleEntity('manifest')">manifest.json</button>
+        <button class="btn small secondary" onclick="exportSingleEntity('budget')">budget.json</button>
+        <button class="btn small secondary" onclick="exportSingleEntity('profiles')">profiles.json</button>
+        <button class="btn small secondary" onclick="exportSingleEntity('gifts')">gifts.json</button>
+        <button class="btn small secondary" onclick="exportSingleEntity('customIdeas')">custom_ideas.json</button>
+        <button class="btn small secondary" onclick="exportSingleEntity('dismissedIdeas')">dismissed_ideas.json</button>
+        <button class="btn small secondary" onclick="exportSingleEntity('stores')">stores.json</button>
+      </div>
+    </div>
+
+    <div class="sub-section">
+      <strong>Importar datos (bundle, v1 o entidad suelta)</strong>
+      <label for="importMode" style="display:block; margin-top:6px;">Modo de importación</label>
+      <select id="importMode">
+        <option value="merge">Fusionar por ID (recomendado, no borra datos)</option>
+        <option value="replace">Reemplazar entidades incluidas en el fichero</option>
+      </select>
+      <button class="btn" style="width:100%;" onclick="document.getElementById('backupInput').click()">Seleccionar fichero JSON</button>
+      <input id="backupInput" type="file" accept="application/json,.json" style="display:none;" onchange="importBackup(event)">
+    </div>
+  </div>
+</div>
+
 <script>
 const STORAGE_KEY = 'giftmind_data_v1';
+const SCHEMA_VERSION = '1.0.0';
 const DONE_STATUSES = new Set(['comprado', 'entregado', 'pasado']);
 
-const CATALOG = [
-  { title: 'Kindle Paperwhite', price: 149, tags: ['lectura', 'tecnologia', 'viajes'] },
-  { title: 'Cafetera italiana Bialetti', price: 39, tags: ['cafe', 'cocina', 'hogar'] },
-  { title: 'Molinillo de café manual', price: 35, tags: ['cafe', 'cocina'] },
-  { title: 'Auriculares inalámbricos', price: 79, tags: ['tecnologia', 'musica', 'deporte'] },
-  { title: 'Esterilla de yoga premium', price: 32, tags: ['deporte', 'bienestar', 'salud'] },
-  { title: 'Reloj deportivo GPS', price: 129, tags: ['deporte', 'tecnologia', 'montaña'] },
-  { title: 'Set de cuchillos japoneses', price: 65, tags: ['cocina', 'gastronomia'] },
+const FALLBACK_CATALOG = [
   { title: 'Libro bestseller novela', price: 22, tags: ['lectura', 'cultura', 'ocio'] },
-  { title: 'Mochila antirrobo para portátil', price: 45, tags: ['viajes', 'tecnologia', 'trabajo'] },
-  { title: 'Botella térmica inoxidable', price: 24, tags: ['deporte', 'viajes', 'montaña'] },
-  { title: 'Altavoz Bluetooth portátil', price: 59, tags: ['musica', 'tecnologia', 'ocio'] },
-  { title: 'Juego de mesa cooperativo', price: 38, tags: ['ocio', 'juegos', 'familia'] },
-  { title: 'Lámpara de lectura recargable', price: 21, tags: ['lectura', 'hogar', 'viajes'] },
-  { title: 'Cata de cafés de especialidad', price: 34, tags: ['cafe', 'gastronomia', 'ocio'] },
-  { title: 'Báscula de precisión para café', price: 29, tags: ['cafe', 'cocina', 'tecnologia'] },
-  { title: 'Bastones de trekking plegables', price: 48, tags: ['montaña', 'deporte', 'viajes'] },
-  { title: 'Termómetro de cocina digital', price: 25, tags: ['cocina', 'gastronomia'] },
-  { title: 'Suscripción audiolibros / podcast', price: 15, tags: ['lectura', 'musica', 'viajes'] },
-  { title: 'Organizador de cables de viaje', price: 23, tags: ['tecnologia', 'viajes', 'trabajo'] },
-  { title: 'Kit de fermentación casera', price: 42, tags: ['cocina', 'gastronomia', 'hogar'] },
-  { title: 'Frontal LED recargable trail', price: 36, tags: ['montaña', 'deporte'] },
-  { title: 'Vinilo edición especial', price: 28, tags: ['musica', 'cultura', 'coleccion'] }
+  { title: 'Botella térmica inoxidable', price: 24, tags: ['deporte', 'viajes', 'montaña'] }
 ];
 
-const DEFAULT_STORES = [
-  { id: 's_amz', name: 'Amazon', url: 'https://www.amazon.es/s?k={q}', dealsUrl: 'https://www.amazon.es/deals', enabled: true },
-  { id: 's_eci', name: 'El Corte Inglés', url: 'https://www.elcorteingles.es/search/?s={q}', dealsUrl: 'https://www.elcorteingles.es/ofertas/', enabled: true },
-  { id: 's_mm', name: 'MediaMarkt', url: 'https://www.mediamarkt.es/es/search.html?query={q}', dealsUrl: 'https://www.mediamarkt.es/es/campaign/ofertas.html', enabled: true }
+const FALLBACK_STORES = [
+  { id: 's_amz', name: 'Amazon', url: 'https://www.amazon.es/s?k={q}', dealsUrl: 'https://www.amazon.es/deals', enabled: true }
 ];
 
 const SUGGESTED_STORES = [
+  { name: 'El Corte Inglés', url: 'https://www.elcorteingles.es/search/?s={q}', dealsUrl: 'https://www.elcorteingles.es/ofertas/' },
+  { name: 'MediaMarkt', url: 'https://www.mediamarkt.es/es/search.html?query={q}', dealsUrl: 'https://www.mediamarkt.es/es/campaign/ofertas.html' },
   { name: 'Decathlon', url: 'https://www.decathlon.es/es/search?Ntt={q}', dealsUrl: 'https://www.decathlon.es/es/deals' },
   { name: 'Fnac', url: 'https://www.fnac.es/SearchResult/ResultList.aspx?Search={q}', dealsUrl: 'https://www.fnac.es/ofertas' },
   { name: 'PcComponentes', url: 'https://www.pccomponentes.com/buscar/?query={q}', dealsUrl: 'https://www.pccomponentes.com/ofertas-especiales' },
@@ -446,13 +483,57 @@ const SUGGESTED_STORES = [
   { name: 'Zara Home', url: 'https://www.zarahome.com/es/search?query={q}', dealsUrl: '' }
 ];
 
+let externalCatalog = [];
+let externalStores = [];
 let state = loadState();
 let ideaSeed = 0;
+let personProposalOffset = 0;
 let storeSuggestionOffset = 0;
 let activePersonModalId = null;
+let activePersonFilter = 'all';
+
+function getActiveStores() {
+  const merged = new Map();
+  externalStores.forEach(s => merged.set((s.id || s.name).toLowerCase(), { enabled: true, ...s }));
+  (state.stores || []).forEach(s => merged.set((s.id || s.name).toLowerCase(), s));
+  const list = Array.from(merged.values());
+  return list.length ? list : FALLBACK_STORES;
+}
 
 function getFullCatalog() {
-  return [...CATALOG, ...(state.customIdeas || [])];
+  const base = externalCatalog.length ? externalCatalog : FALLBACK_CATALOG;
+  const merged = new Map();
+  base.forEach(item => merged.set(String(item.title || '').toLowerCase(), item));
+  (state.customIdeas || []).forEach(item => merged.set(String(item.title || '').toLowerCase(), item));
+  return Array.from(merged.values());
+}
+
+async function loadExternalData() {
+  try {
+    const resCat = await fetch('./catalog.json', { cache: 'no-store' });
+    if (resCat.ok) {
+      const dataCat = await resCat.json();
+      if (Array.isArray(dataCat)) externalCatalog = dataCat;
+    }
+  } catch { /* sin fichero externo */ }
+
+  try {
+    const resStores = await fetch('./stores.json', { cache: 'no-store' });
+    if (resStores.ok) {
+      const dataStores = await resStores.json();
+      if (Array.isArray(dataStores) && dataStores.length) {
+        externalStores = dataStores.map((s, i) => ({
+          id: s.id || 'ext_s_' + i,
+          name: s.name,
+          url: s.url,
+          dealsUrl: s.dealsUrl || '',
+          enabled: s.enabled !== false
+        }));
+      }
+    }
+  } catch { /* sin fichero externo */ }
+
+  renderAll();
 }
 
 function loadState() {
@@ -460,21 +541,15 @@ function loadState() {
   const parsed = raw ? JSON.parse(raw) : null;
   const base = parsed || {
     globalBudget: 400,
-    profiles: [
-      { id: 'p1', alias: 'Madre', age: '46-65', sex: 'Mujer', city: 'Burgos', job: 'Docente', tags: ['lectura', 'cafe', 'cocina'], budget: 80 },
-      { id: 'p2', alias: 'Amigo deporte', age: '30-45', sex: 'Hombre', city: 'Madrid', job: 'Ingeniero', tags: ['deporte', 'tecnologia', 'montaña'], budget: 60 }
-    ],
-    gifts: [
-      { id: 'g1', profileId: 'p1', title: 'Libro novela histórica', price: 22, status: 'entregado', notes: 'Cumpleaños', rating: 5, review: 'Le encantó' },
-      { id: 'g2', profileId: 'p2', title: 'Botella térmica inoxidable', price: 24, status: 'idea', notes: 'Para senderismo', rating: 0, review: '' }
-    ],
+    profiles: [],
+    gifts: [],
     dismissedIdeas: {},
     customIdeas: [],
-    stores: DEFAULT_STORES
+    stores: []
   };
   if (!base.dismissedIdeas) base.dismissedIdeas = {};
   if (!Array.isArray(base.customIdeas)) base.customIdeas = [];
-  if (!Array.isArray(base.stores) || !base.stores.length) base.stores = DEFAULT_STORES;
+  if (!Array.isArray(base.stores)) base.stores = [];
   return base;
 }
 
@@ -524,7 +599,7 @@ function switchTab(id, title, btn) {
 
 function storeLinks(query) {
   const q = encodeURIComponent(query);
-  const activeStores = state.stores.filter(s => s.enabled);
+  const activeStores = getActiveStores().filter(s => s.enabled);
   if (!activeStores.length) return '';
   return `<div class="store-links">${
     activeStores.map(s => {
@@ -534,37 +609,202 @@ function storeLinks(query) {
   }</div>`;
 }
 
-function exportBackup() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+/* ====== EXPORTACIÓN / IMPORTACIÓN POR ENTIDADES ====== */
+function buildEntitiesBundle() {
+  const stores = getActiveStores();
+  return {
+    manifest: {
+      app: 'GiftMind',
+      schemaVersion: SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      counts: {
+        profiles: state.profiles.length,
+        gifts: state.gifts.length,
+        customIdeas: (state.customIdeas || []).length,
+        dismissedProfiles: Object.keys(state.dismissedIdeas || {}).length,
+        stores: stores.length
+      }
+    },
+    entities: {
+      budget: { globalBudget: Number(state.globalBudget) || 0 },
+      profiles: state.profiles,
+      gifts: state.gifts,
+      customIdeas: state.customIdeas || [],
+      dismissedIdeas: state.dismissedIdeas || {},
+      stores
+    }
+  };
+}
+
+function downloadJsonFile(filename, data) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `giftmind-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-  showToast('Copia de seguridad exportada');
+}
+
+function openBackupModal() {
+  const c = buildEntitiesBundle().manifest.counts;
+  document.getElementById('backupCounts').textContent =
+    `Schema v${SCHEMA_VERSION} · ${c.profiles} perfiles · ${c.gifts} regalos · ${c.customIdeas} ideas generales · ${c.stores} webs`;
+  document.getElementById('backupModal').classList.add('open');
+}
+
+function exportAllEntities(separateFiles = false) {
+  const day = new Date().toISOString().slice(0, 10);
+  const bundle = buildEntitiesBundle();
+  downloadJsonFile(`giftmind-bundle-${day}.json`, bundle);
+
+  if (separateFiles) {
+    const e = bundle.entities;
+    setTimeout(() => downloadJsonFile('manifest.json', bundle.manifest), 150);
+    setTimeout(() => downloadJsonFile('budget.json', e.budget), 300);
+    setTimeout(() => downloadJsonFile('profiles.json', e.profiles), 450);
+    setTimeout(() => downloadJsonFile('gifts.json', e.gifts), 600);
+    setTimeout(() => downloadJsonFile('custom_ideas.json', e.customIdeas), 750);
+    setTimeout(() => downloadJsonFile('dismissed_ideas.json', e.dismissedIdeas), 900);
+    setTimeout(() => downloadJsonFile('stores.json', e.stores), 1050);
+  }
+  showToast(separateFiles ? 'Exportados bundle y ficheros por entidad' : 'Bundle JSON exportado');
+}
+
+function exportSingleEntity(entityName) {
+  const bundle = buildEntitiesBundle();
+  const fileMap = {
+    manifest: ['manifest.json', bundle.manifest],
+    budget: ['budget.json', bundle.entities.budget],
+    profiles: ['profiles.json', bundle.entities.profiles],
+    gifts: ['gifts.json', bundle.entities.gifts],
+    customIdeas: ['custom_ideas.json', bundle.entities.customIdeas],
+    dismissedIdeas: ['dismissed_ideas.json', bundle.entities.dismissedIdeas],
+    stores: ['stores.json', bundle.entities.stores]
+  };
+  const pair = fileMap[entityName];
+  if (!pair) return;
+  downloadJsonFile(pair[0], pair[1]);
+  showToast(`Exportado ${pair[0]}`);
+}
+
+function mergeById(currentArr, incomingArr) {
+  const map = new Map();
+  (currentArr || []).forEach(item => {
+    const key = item.id || (item.title ? 't:' + item.title.toLowerCase() : JSON.stringify(item));
+    map.set(key, item);
+  });
+  (incomingArr || []).forEach(item => {
+    const key = item.id || (item.title ? 't:' + item.title.toLowerCase() : JSON.stringify(item));
+    map.set(key, item);
+  });
+  return Array.from(map.values());
+}
+
+function mergeCustomIdeas(currentArr, incomingArr) {
+  const map = new Map();
+  (currentArr || []).forEach(item => map.set(String(item.title || '').toLowerCase(), item));
+  (incomingArr || []).forEach(item => {
+    if (item && item.title) map.set(String(item.title).toLowerCase(), item);
+  });
+  return Array.from(map.values());
+}
+
+function mergeDismissed(currentObj, incomingObj) {
+  const out = { ...(currentObj || {}) };
+  Object.keys(incomingObj || {}).forEach(pid => {
+    out[pid] = Array.from(new Set([...(out[pid] || []), ...(incomingObj[pid] || [])]));
+  });
+  return out;
+}
+
+function applyImportedPayload(parsed, mode = 'merge') {
+  const isMerge = mode === 'merge';
+  const summary = [];
+
+  if (parsed && parsed.entities && typeof parsed.entities === 'object') {
+    const e = parsed.entities;
+    if (e.budget && typeof e.budget.globalBudget === 'number') {
+      state.globalBudget = Math.max(0, e.budget.globalBudget);
+      summary.push('presupuesto');
+    }
+    if (Array.isArray(e.profiles)) {
+      state.profiles = isMerge ? mergeById(state.profiles, e.profiles) : e.profiles;
+      summary.push(`${e.profiles.length} perfiles`);
+    }
+    if (Array.isArray(e.gifts)) {
+      state.gifts = isMerge ? mergeById(state.gifts, e.gifts) : e.gifts;
+      summary.push(`${e.gifts.length} regalos`);
+    }
+    if (Array.isArray(e.customIdeas)) {
+      state.customIdeas = isMerge ? mergeCustomIdeas(state.customIdeas, e.customIdeas) : e.customIdeas;
+      summary.push(`${e.customIdeas.length} ideas generales`);
+    }
+    if (e.dismissedIdeas && typeof e.dismissedIdeas === 'object') {
+      state.dismissedIdeas = isMerge ? mergeDismissed(state.dismissedIdeas, e.dismissedIdeas) : e.dismissedIdeas;
+      summary.push('descartes');
+    }
+    if (Array.isArray(e.stores) && e.stores.length) {
+      state.stores = isMerge ? mergeById(state.stores, e.stores) : e.stores;
+      summary.push(`${e.stores.length} webs`);
+    }
+    return summary;
+  }
+
+  if (parsed && Array.isArray(parsed.profiles) && Array.isArray(parsed.gifts)) {
+    state.globalBudget = Number(parsed.globalBudget) || state.globalBudget;
+    state.profiles = isMerge ? mergeById(state.profiles, parsed.profiles) : parsed.profiles;
+    state.gifts = isMerge ? mergeById(state.gifts, parsed.gifts) : parsed.gifts;
+    state.dismissedIdeas = isMerge ? mergeDismissed(state.dismissedIdeas, parsed.dismissedIdeas || {}) : (parsed.dismissedIdeas || {});
+    if (Array.isArray(parsed.customIdeas)) {
+      state.customIdeas = isMerge ? mergeCustomIdeas(state.customIdeas, parsed.customIdeas) : parsed.customIdeas;
+    }
+    if (Array.isArray(parsed.stores) && parsed.stores.length) {
+      state.stores = isMerge ? mergeById(state.stores, parsed.stores) : parsed.stores;
+    }
+    return ['backup v1'];
+  }
+
+  if (Array.isArray(parsed)) {
+    if (!parsed.length) return summary;
+    const sample = parsed[0];
+    if ('alias' in sample && 'tags' in sample) {
+      state.profiles = isMerge ? mergeById(state.profiles, parsed) : parsed;
+      summary.push(`${parsed.length} perfiles`);
+    } else if ('profileId' in sample && 'status' in sample) {
+      state.gifts = isMerge ? mergeById(state.gifts, parsed) : parsed;
+      summary.push(`${parsed.length} regalos`);
+    } else if ('url' in sample && 'name' in sample) {
+      state.stores = isMerge ? mergeById(state.stores, parsed) : parsed;
+      summary.push(`${parsed.length} webs`);
+    } else if ('title' in sample) {
+      state.customIdeas = isMerge ? mergeCustomIdeas(state.customIdeas, parsed) : parsed;
+      summary.push(`${parsed.length} ideas generales`);
+    }
+    return summary;
+  }
+
+  if (parsed && typeof parsed.globalBudget === 'number') {
+    state.globalBudget = Math.max(0, parsed.globalBudget);
+    return ['presupuesto'];
+  }
+
+  return null;
 }
 
 function importBackup(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
+  const mode = document.getElementById('importMode')?.value || 'merge';
   const reader = new FileReader();
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
-      if (!Array.isArray(parsed.profiles) || !Array.isArray(parsed.gifts)) {
-        return alert('El archivo JSON no tiene una estructura válida de GiftMind.');
-      }
-      state = {
-        globalBudget: Number(parsed.globalBudget) || 0,
-        profiles: parsed.profiles,
-        gifts: parsed.gifts,
-        dismissedIdeas: parsed.dismissedIdeas || {},
-        customIdeas: Array.isArray(parsed.customIdeas) ? parsed.customIdeas : [],
-        stores: Array.isArray(parsed.stores) && parsed.stores.length ? parsed.stores : DEFAULT_STORES
-      };
+      const summary = applyImportedPayload(parsed, mode);
+      if (!summary) return alert('El archivo JSON no coincide con ningún formato válido de GiftMind.');
       saveState();
-      showToast('Copia restaurada correctamente');
+      closeModal('backupModal');
+      showToast(`Importado (${mode === 'merge' ? 'fusión' : 'reemplazo'}): ${summary.join(', ')}`);
     } catch {
       alert('No se pudo leer el archivo JSON.');
     } finally {
@@ -574,6 +814,7 @@ function importBackup(event) {
   reader.readAsText(file);
 }
 
+/* ====== PERFILES Y REGALOS ====== */
 function editGlobalBudget() {
   const val = prompt('Presupuesto global (€):', state.globalBudget);
   if (val !== null && !isNaN(parseFloat(val))) {
@@ -693,17 +934,17 @@ function deleteGift(id) {
 
 function closeModal(id) {
   document.getElementById(id).classList.remove('open');
-  if (id === 'personGiftsModal') activePersonModalId = null;
+  if (id === 'personGiftsModal') {
+    activePersonModalId = null;
+    activePersonFilter = 'all';
+  }
 }
 
 function quickAddIdeaToProfile(profileId, title, price, status = 'idea') {
   const p = state.profiles.find(x => x.id === profileId);
   if (!p) return;
   const exists = state.gifts.some(g => g.profileId === profileId && g.title.toLowerCase() === title.toLowerCase());
-  if (exists) {
-    showToast(`Ya está en la lista de ${p.alias}`);
-    return;
-  }
+  if (exists) return showToast(`Ya está en la lista de ${p.alias}`);
   state.gifts.push({
     id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     profileId,
@@ -715,30 +956,69 @@ function quickAddIdeaToProfile(profileId, title, price, status = 'idea') {
     review: ''
   });
   saveState();
-  showToast(status === 'pasado' ? `Registrado como hecho en el pasado para ${p.alias}` : `Agregado a ${p.alias}`);
+  showToast(status === 'pasado' ? `Registrado como pasado para ${p.alias}` : `Agregado a ${p.alias}`);
 }
 
 function smartDiscardIdea(profileId, title, allProfilesHaveIt) {
   const key = title.toLowerCase();
-  if (allProfilesHaveIt) {
-    if (!state.dismissedIdeas[profileId]) state.dismissedIdeas[profileId] = [];
-    if (!state.dismissedIdeas[profileId].includes(key)) state.dismissedIdeas[profileId].push(key);
-    saveState();
-    showToast('Todos ya lo tienen: descartado como básico/oculto');
-    return;
+  if (!allProfilesHaveIt) {
+    const existingGift = state.gifts.find(g => g.profileId === profileId && g.title.toLowerCase() === key);
+    if (existingGift) state.gifts = state.gifts.filter(g => g.id !== existingGift.id);
   }
-  const existingGift = state.gifts.find(g => g.profileId === profileId && g.title.toLowerCase() === key);
-  if (existingGift) state.gifts = state.gifts.filter(g => g.id !== existingGift.id);
   if (!state.dismissedIdeas[profileId]) state.dismissedIdeas[profileId] = [];
   if (!state.dismissedIdeas[profileId].includes(key)) state.dismissedIdeas[profileId].push(key);
+  personProposalOffset += 1;
   saveState();
-  showToast('Idea descartada para el perfil seleccionado');
+  showToast(allProfilesHaveIt ? 'Ocultada como básica y cargando afines' : 'Descartada y cargando nuevas afines');
+}
+
+function setPersonFilter(filter, btn) {
+  activePersonFilter = filter;
+  document.querySelectorAll('#personFilterChips .chip-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderPersonGiftsModal();
+}
+
+function refreshPersonProposed() {
+  personProposalOffset += 1;
+  renderPersonGiftsModal();
 }
 
 function openPersonGiftsModal(profileId) {
   activePersonModalId = profileId;
+  activePersonFilter = 'all';
+  personProposalOffset = 0;
+  document.querySelectorAll('#personFilterChips .chip-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.filter === 'all');
+  });
   renderPersonGiftsModal();
   document.getElementById('personGiftsModal').classList.add('open');
+}
+
+function getDynamicProposalsForProfile(profileId, limit = 6, offset = 0) {
+  const p = state.profiles.find(x => x.id === profileId);
+  if (!p) return [];
+  const dismissed = new Set(state.dismissedIdeas[profileId] || []);
+  const { baseTags, inferredTags, existingTitles } = getAffinityTokens(profileId);
+  const catalog = getFullCatalog();
+
+  const candidates = catalog
+    .filter(item => !dismissed.has(item.title.toLowerCase()) && !existingTitles.has(item.title.toLowerCase()))
+    .map((item, idx) => {
+      const direct = item.tags.filter(t => baseTags.has(t)).length;
+      const inferred = item.tags.filter(t => inferredTags.has(t)).length;
+      const budgetOk = p.budget > 0 && item.price > 0 && item.price <= p.budget ? 1 : 0;
+      return {
+        ...item,
+        isDirectMatch: direct > 0,
+        score: direct * 4 + inferred * 1.5 + budgetOk + (idx % 3) * 0.05
+      };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  if (!candidates.length) return [];
+  const rotated = candidates.map((_, i) => candidates[(i + offset) % candidates.length]);
+  return rotated.slice(0, limit);
 }
 
 function renderPersonGiftsModal() {
@@ -747,10 +1027,16 @@ function renderPersonGiftsModal() {
   if (!p) return;
   document.getElementById('personModalTitle').textContent = `Regalos e ideas — ${p.alias}`;
 
-  const saved = state.gifts.filter(g => g.profileId === p.id);
+  const allPersonGifts = state.gifts.filter(g => g.profileId === p.id);
+  const filtered = allPersonGifts.filter(g => {
+    if (activePersonFilter === 'all') return true;
+    if (activePersonFilter === 'done') return DONE_STATUSES.has(g.status);
+    return g.status === activePersonFilter;
+  });
+
   const savedEl = document.getElementById('personSavedGifts');
-  savedEl.innerHTML = saved.length
-    ? saved.map(g => `
+  savedEl.innerHTML = filtered.length
+    ? filtered.map(g => `
       <div class="card" style="padding:10px; margin-bottom:8px;">
         <div class="row">
           <strong>${g.title}</strong>
@@ -762,35 +1048,29 @@ function renderPersonGiftsModal() {
           ${g.status !== 'comprando' ? `<button class="btn small warn" onclick="setGiftStatus('${g.id}', 'comprando')">Comprando</button>` : ''}
           ${g.status !== 'comprado' ? `<button class="btn small success" onclick="setGiftStatus('${g.id}', 'comprado')">Comprado</button>` : ''}
           ${g.status !== 'pasado' ? `<button class="btn small secondary" onclick="setGiftStatus('${g.id}', 'pasado')">Ya se lo hice</button>` : ''}
-          <button class="btn small secondary" onclick="openGiftModal('${g.id}')">Valorar</button>
+          <button class="btn small secondary" onclick="openGiftModal('${g.id}')">Valorar / Editar</button>
           <button class="btn small danger" onclick="deleteGift('${g.id}')">Borrar</button>
         </div>
       </div>`).join('')
-    : '<div class="muted">Aún no tiene regalos ni ideas guardadas.</div>';
+    : '<div class="muted">No hay elementos en este filtro para esta persona.</div>';
 
-  const dismissed = new Set(state.dismissedIdeas[p.id] || []);
-  const { baseTags, inferredTags, existingTitles } = getAffinityTokens(p.id);
-  const proposed = getFullCatalog()
-    .filter(item => !dismissed.has(item.title.toLowerCase()) && !existingTitles.has(item.title.toLowerCase()))
-    .map(item => ({
-      ...item,
-      score: item.tags.filter(t => baseTags.has(t)).length * 3 + item.tags.filter(t => inferredTags.has(t)).length
-    }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 6);
-
+  const proposed = getDynamicProposalsForProfile(p.id, 6, personProposalOffset);
   const propEl = document.getElementById('personProposedIdeas');
   propEl.innerHTML = proposed.length
     ? proposed.map(item => `
       <div class="card" style="padding:10px; margin-bottom:8px;">
-        <div class="row"><strong>${item.title}</strong><strong>~${item.price} €</strong></div>
+        <div class="row">
+          <strong>${item.title}</strong>
+          <strong>${item.price > 0 ? '~' + item.price + ' €' : 'General'}</strong>
+        </div>
+        <div class="muted">${item.isDirectMatch ? 'Afinidad directa' : 'Lista relacionada'} · ${item.tags.join(', ')}</div>
         <div class="row wrap" style="margin-top:8px;">
           <button class="btn small" onclick="quickAddIdeaToProfile('${p.id}', '${escJs(item.title)}', ${item.price}, 'idea')">+ Agregar</button>
           <button class="btn small secondary" onclick="quickAddIdeaToProfile('${p.id}', '${escJs(item.title)}', ${item.price}, 'pasado')">Ya se lo hice</button>
           <button class="btn small danger" onclick="dismissIdea('${p.id}', '${escJs(item.title)}')">Eliminar</button>
         </div>
       </div>`).join('')
-    : '<div class="muted">No hay más ideas propuestas pendientes.</div>';
+    : '<div class="muted">No quedan ideas afines disponibles. Añade más gustos o ideas generales.</div>';
 }
 
 function importCommaGifts() {
@@ -801,9 +1081,7 @@ function importCommaGifts() {
   const titles = raw.split(',').map(t => t.trim()).filter(Boolean);
   if (!titles.length) return showToast('Pega al menos un regalo separado por comas');
 
-  const existing = new Set(
-    state.gifts.filter(g => g.profileId === profileId).map(g => g.title.toLowerCase())
-  );
+  const existing = new Set(state.gifts.filter(g => g.profileId === profileId).map(g => g.title.toLowerCase()));
   const fullCatalog = getFullCatalog();
   let added = 0;
   titles.forEach((title, i) => {
@@ -811,13 +1089,9 @@ function importCommaGifts() {
     const match = fullCatalog.find(c => c.title.toLowerCase() === title.toLowerCase());
     state.gifts.push({
       id: 'g_' + Date.now() + '_' + i,
-      profileId,
-      title,
+      profileId, title,
       price: match ? match.price : 0,
-      status,
-      notes: 'Importado en lote',
-      rating: 0,
-      review: ''
+      status, notes: 'Importado en lote', rating: 0, review: ''
     });
     existing.add(title.toLowerCase());
     added++;
@@ -829,8 +1103,7 @@ function importCommaGifts() {
 
 function importGeneralIdeas() {
   const raw = document.getElementById('bulkCatalogInput').value;
-  const tags = document.getElementById('bulkCatalogTags').value
-    .split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+  const tags = document.getElementById('bulkCatalogTags').value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
   const titles = raw.split(',').map(t => t.trim()).filter(Boolean);
   if (!titles.length) return showToast('Pega al menos una idea general');
 
@@ -838,12 +1111,7 @@ function importGeneralIdeas() {
   let added = 0;
   titles.forEach(title => {
     if (seen.has(title.toLowerCase())) return;
-    state.customIdeas.push({
-      title,
-      price: 0,
-      tags: tags.length ? tags : ['general'],
-      isCustom: true
-    });
+    state.customIdeas.push({ title, price: 0, tags: tags.length ? tags : ['general'], isCustom: true });
     seen.add(title.toLowerCase());
     added++;
   });
@@ -888,11 +1156,10 @@ function refreshMoreIdeas() {
 function dismissIdea(profileId, title) {
   if (!state.dismissedIdeas[profileId]) state.dismissedIdeas[profileId] = [];
   const key = title.toLowerCase();
-  if (!state.dismissedIdeas[profileId].includes(key)) {
-    state.dismissedIdeas[profileId].push(key);
-    saveState();
-    showToast('Idea ocultada para este perfil');
-  }
+  if (!state.dismissedIdeas[profileId].includes(key)) state.dismissedIdeas[profileId].push(key);
+  personProposalOffset += 1;
+  saveState();
+  showToast('Propuesta eliminada; cargando nuevas afines');
 }
 
 function restoreDismissedIdeas() {
@@ -922,13 +1189,16 @@ async function copyProfileGiftList() {
   }
 }
 
+/* ====== WEBS ====== */
 function openStoreModal(id = '') {
   document.getElementById('sId').value = id;
   if (id) {
-    const s = state.stores.find(x => x.id === id);
-    document.getElementById('sName').value = s.name;
-    document.getElementById('sUrl').value = s.url;
-    document.getElementById('sDealsUrl').value = s.dealsUrl || '';
+    const s = getActiveStores().find(x => x.id === id);
+    if (s) {
+      document.getElementById('sName').value = s.name;
+      document.getElementById('sUrl').value = s.url;
+      document.getElementById('sDealsUrl').value = s.dealsUrl || '';
+    }
   } else {
     document.getElementById('sName').value = '';
     document.getElementById('sUrl').value = '';
@@ -943,7 +1213,7 @@ function saveStore() {
   const url = document.getElementById('sUrl').value.trim();
   if (!name || !url) return alert('Indica nombre y URL de búsqueda');
   const dealsUrl = document.getElementById('sDealsUrl').value.trim();
-  const existing = state.stores.find(x => x.id === id);
+  const existing = getActiveStores().find(x => x.id === id);
   const data = { id, name, url, dealsUrl, enabled: existing ? existing.enabled : true };
   const idx = state.stores.findIndex(x => x.id === id);
   if (idx >= 0) state.stores[idx] = data; else state.stores.push(data);
@@ -953,25 +1223,25 @@ function saveStore() {
 }
 
 function toggleStore(id) {
-  const s = state.stores.find(x => x.id === id);
-  if (!s) return;
-  s.enabled = !s.enabled;
+  const current = getActiveStores().find(x => x.id === id);
+  if (!current) return;
+  const idx = state.stores.findIndex(x => x.id === id);
+  const updated = { ...current, enabled: !current.enabled };
+  if (idx >= 0) state.stores[idx] = updated; else state.stores.push(updated);
   saveState();
 }
 
 function deleteStore(id) {
   state.stores = state.stores.filter(x => x.id !== id);
+  externalStores = externalStores.filter(x => x.id !== id);
   saveState();
 }
 
 function addSuggestedStore(name, url, dealsUrl) {
-  if (state.stores.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+  if (getActiveStores().some(s => s.name.toLowerCase() === name.toLowerCase())) {
     return showToast('Esa web ya está en tu lista');
   }
-  state.stores.push({
-    id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-    name, url, dealsUrl, enabled: true
-  });
+  state.stores.push({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, url, dealsUrl, enabled: true });
   saveState();
   showToast(`${name} añadida`);
 }
@@ -984,7 +1254,7 @@ function rotateSuggestedStores() {
 function renderSuggestedStores() {
   const el = document.getElementById('suggestedStoresList');
   if (!el) return;
-  const existing = new Set(state.stores.map(s => s.name.toLowerCase()));
+  const existing = new Set(getActiveStores().map(s => s.name.toLowerCase()));
   const pool = SUGGESTED_STORES.filter(s => !existing.has(s.name.toLowerCase()));
   if (!pool.length) {
     el.innerHTML = '<div class="muted">Ya has añadido todas las páginas sugeridas.</div>';
@@ -1001,6 +1271,7 @@ function renderSuggestedStores() {
   `).join('');
 }
 
+/* ====== RENDERIZADOS ====== */
 function renderHome() {
   const spent = state.gifts.filter(g => g.status === 'comprado' || g.status === 'entregado').reduce((s, g) => s + g.price, 0);
   const pct = state.globalBudget > 0 ? Math.min(100, (spent / state.globalBudget) * 100) : 0;
@@ -1033,10 +1304,7 @@ function renderProfiles() {
     const personGifts = state.gifts.filter(g => g.profileId === p.id);
     const spent = personGifts.filter(g => g.status === 'comprado' || g.status === 'entregado').reduce((s, g) => s + g.price, 0);
     return `<div class="card">
-      <div class="row">
-        <strong>${p.alias}</strong>
-        <span class="muted">${p.age} · ${p.sex}</span>
-      </div>
+      <div class="row"><strong>${p.alias}</strong><span class="muted">${p.age} · ${p.sex}</span></div>
       <div class="muted" style="margin:4px 0;">${p.city || ''} ${p.job ? '· ' + p.job : ''}</div>
       <div style="margin:6px 0;">${p.tags.map(t => `<span class="badge">${t}</span>`).join('')}</div>
       <div class="muted">Gastado: ${spent} € / Presupuesto: ${p.budget} € · ${personGifts.length} guardados</div>
@@ -1086,31 +1354,19 @@ function renderRecommendations() {
       const allProfilesHaveIt = state.profiles.length > 0 && state.profiles.every(pr =>
         state.gifts.some(g => g.profileId === pr.id && g.title.toLowerCase() === item.title.toLowerCase())
       );
-      return {
-        ...item,
-        allProfilesHaveIt,
-        score: directMatches * 3 + inferredMatches * 1.5 + budgetBonus + rotation
-      };
+      return { ...item, allProfilesHaveIt, score: directMatches * 3 + inferredMatches * 1.5 + budgetBonus + rotation };
     })
     .sort((a, b) => b.score - a.score);
 
   if (!scored.length) {
-    list.innerHTML = '<div class="card muted">No quedan ideas disponibles con los filtros actuales. Pulsa "Restaurar" o añade más gustos al perfil.</div>';
+    list.innerHTML = '<div class="card muted">No quedan ideas disponibles con los filtros actuales. Pulsa "Restaurar" o añade ideas generales.</div>';
     return;
   }
 
   list.innerHTML = scored.map(item => `
     <div class="card">
-      <div class="row">
-        <strong>${item.title}</strong>
-        <strong>${item.price > 0 ? '~' + item.price + ' €' : 'General'}</strong>
-      </div>
-      <div style="margin:4px 0;">
-        ${item.tags.map(t => {
-          const cls = baseTags.has(t) ? 'green' : (inferredTags.has(t) ? 'purple' : '');
-          return `<span class="badge ${cls}">${t}</span>`;
-        }).join('')}
-      </div>
+      <div class="row"><strong>${item.title}</strong><strong>${item.price > 0 ? '~' + item.price + ' €' : 'General'}</strong></div>
+      <div style="margin:4px 0;">${item.tags.map(t => `<span class="badge ${baseTags.has(t) ? 'green' : (inferredTags.has(t) ? 'purple' : '')}">${t}</span>`).join('')}</div>
       ${storeLinks(item.title)}
       <div class="row wrap" style="margin-top:8px;">
         <button class="btn small" ${item.allProfilesHaveIt ? 'disabled' : ''} onclick="quickAddIdeaToProfile('${p.id}', '${escJs(item.title)}', ${item.price}, 'idea')">+ Agregar</button>
@@ -1123,24 +1379,16 @@ function renderRecommendations() {
 
 function renderGifts() {
   const filter = document.getElementById('giftFilterStatus').value;
-  const items = state.gifts.filter(g => {
-    if (filter === 'active') return g.status === 'idea' || g.status === 'comprando';
-    if (filter === 'all') return true;
-    return g.status === filter;
-  });
+  const items = state.gifts.filter(g => filter === 'active' ? (g.status === 'idea' || g.status === 'comprando') : filter === 'all' ? true : g.status === filter);
   const el = document.getElementById('giftsList');
   if (!items.length) { el.innerHTML = '<div class="card muted">No hay regalos en esta vista.</div>'; return; }
   el.innerHTML = items.map(g => {
     const p = state.profiles.find(x => x.id === g.profileId);
-    const badgeClass = DONE_STATUSES.has(g.status) ? 'green' : 'orange';
     return `<div class="card">
-      <div class="row">
-        <strong>${g.title}</strong>
-        <strong>${g.price} €</strong>
-      </div>
+      <div class="row"><strong>${g.title}</strong><strong>${g.price} €</strong></div>
       <div class="muted">${p ? p.alias : ''} ${g.notes ? '· ' + g.notes : ''}</div>
       ${renderRating(g.rating, g.review)}
-      <div style="margin:6px 0;"><span class="badge ${badgeClass}">${statusLabel(g.status)}</span></div>
+      <div style="margin:6px 0;"><span class="badge ${DONE_STATUSES.has(g.status) ? 'green' : 'orange'}">${statusLabel(g.status)}</span></div>
       ${storeLinks(g.title)}
       <div class="row wrap" style="margin-top:8px;">
         ${g.status !== 'comprando' ? `<button class="btn small warn" onclick="setGiftStatus('${g.id}', 'comprando')">Comprando</button>` : ''}
@@ -1154,24 +1402,15 @@ function renderGifts() {
 
 function renderDoneGifts() {
   const filter = document.getElementById('doneFilterStatus').value;
-  const items = state.gifts.filter(g => {
-    if (!DONE_STATUSES.has(g.status)) return false;
-    return filter === 'all' ? true : g.status === filter;
-  });
+  const items = state.gifts.filter(g => DONE_STATUSES.has(g.status) && (filter === 'all' ? true : g.status === filter));
   const total = items.reduce((s, g) => s + g.price, 0);
   document.getElementById('doneSummary').textContent = `${items.length} regalo(s) · ${total.toFixed(0)} €`;
   const el = document.getElementById('doneGiftsList');
-  if (!items.length) {
-    el.innerHTML = '<div class="card muted">Todavía no hay regalos realizados ni históricos en este filtro.</div>';
-    return;
-  }
+  if (!items.length) { el.innerHTML = '<div class="card muted">Todavía no hay regalos realizados ni históricos en este filtro.</div>'; return; }
   el.innerHTML = items.map(g => {
     const p = state.profiles.find(x => x.id === g.profileId);
     return `<div class="card">
-      <div class="row">
-        <strong>${g.title}</strong>
-        <strong>${g.price} €</strong>
-      </div>
+      <div class="row"><strong>${g.title}</strong><strong>${g.price} €</strong></div>
       <div class="muted">${p ? p.alias : ''} ${g.notes ? '· ' + g.notes : ''}</div>
       ${renderRating(g.rating, g.review)}
       <div style="margin:6px 0;"><span class="badge green">${statusLabel(g.status)}</span></div>
@@ -1185,14 +1424,12 @@ function renderDoneGifts() {
 }
 
 function renderStores() {
+  const stores = getActiveStores();
   const el = document.getElementById('storesList');
-  el.innerHTML = state.stores.map(s => `
+  el.innerHTML = stores.map(s => `
     <div class="card" style="padding:10px; margin-bottom:8px; background:#f9f9fb;">
       <div class="row wrap">
-        <div>
-          <strong>${s.name}</strong>
-          <div class="muted" style="word-break:break-all;">${s.url}</div>
-        </div>
+        <div><strong>${s.name}</strong><div class="muted" style="word-break:break-all;">${s.url}</div></div>
         <span class="badge ${s.enabled ? 'green' : 'gray'}">${s.enabled ? 'Activa' : 'Pausada'}</span>
       </div>
       <div class="row wrap" style="margin-top:8px;">
@@ -1214,7 +1451,7 @@ function renderDeals() {
   if (current && state.profiles.some(p => p.id === current)) sel.value = current;
   const p = state.profiles.find(x => x.id === sel.value);
   const el = document.getElementById('dealsList');
-  const activeStores = state.stores.filter(s => s.enabled);
+  const activeStores = getActiveStores().filter(s => s.enabled);
 
   if (!p || !activeStores.length) {
     el.innerHTML = '<div class="muted">Activa al menos una web y crea un perfil para generar búsquedas de ofertas.</div>';
@@ -1244,11 +1481,8 @@ function consumeShareParams() {
   const title = (params.get('shareTitle') || params.get('title') || '').trim();
   const url = (params.get('shareUrl') || params.get('url') || '').trim();
   if (!title && !url) return;
-
-  const cleanTitle = title || url;
-  const notes = url ? `Enlace: ${url}` : 'Compartido desde navegador';
-  openGiftModal('', cleanTitle, 0, state.profiles[0]?.id || '', 'idea');
-  document.getElementById('gNotes').value = notes;
+  openGiftModal('', title || url, 0, state.profiles[0]?.id || '', 'idea');
+  document.getElementById('gNotes').value = url ? `Enlace: ${url}` : 'Compartido desde navegador';
   window.history.replaceState({}, document.title, window.location.pathname);
   showToast('Artículo listo para asignar a un perfil');
 }
@@ -1265,6 +1499,7 @@ function renderAll() {
 
 renderAll();
 consumeShareParams();
+loadExternalData();
 </script>
 </body>
 </html>
